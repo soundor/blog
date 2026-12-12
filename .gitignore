@@ -1,0 +1,25 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Logs
+*.log
+
+# Local env files
+.env
+.env.*
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.sw?
+.DS_Store
+
+# The build output and the files the build generates: Fumadocs MDX's and
+# TanStack Start's.
+dist/
+src/routeTree.gen.ts
+.source/
+.tanstack/
+.output/
