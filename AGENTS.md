@@ -34,7 +34,8 @@ pnpm 12 and Node 24, through Corepack.
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-pnpm check            # format, lint, typecheck, test, build: what CI's Check job runs
+pnpm check            # format, lint, test, build, typecheck: what CI's Check job runs
+pnpm typecheck        # after a build or dev run, which generate src/routeTree.gen.ts
 pnpm dev              # live reload, drafts included
 pnpm build            # prerender to dist/client, then scripts/check-site.ts
 pnpm preview          # serve dist/client as GitHub Pages does (404.html, redirects, gzip)

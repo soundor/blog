@@ -13,11 +13,11 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Everything pnpm check runs: formatting, lint, types, the tests, and the
-  # static build, which prerenders every page and then checks the output
+  # Everything pnpm check runs: formatting, lint, the tests, the static
+  # build, which prerenders every page and then checks the output
   # (scripts/check-site.ts: complete pages, links and anchors, indexing and
-  # placeholders against the launch state). The one check to require in
-  # branch protection.
+  # placeholders against the launch state), and types. The one check to
+  # require in branch protection.
   check:
     name: Check
     runs-on: ubuntu-24.04
@@ -39,11 +39,12 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Type-check
-        run: pnpm typecheck
-
       - name: Test
         run: pnpm test
 
       - name: Build and check the site
         run: pnpm build
+
+      # After the build: it generates the route tree the types come from.
+      - name: Type-check
+        run: pnpm typecheck
