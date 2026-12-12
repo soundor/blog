@@ -1,0 +1,54 @@
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import type { ReactNode } from 'react';
+
+/**
+ * An illustration with its caption. The image inside is Markdown, so a file
+ * beside the article is bundled with its size:
+ *
+ * ```mdx
+ * <Figure caption="What the figure shows.">
+ *   ![Description for screen readers](./diagram.svg)
+ * </Figure>
+ * ```
+ */
+export function Figure({
+  caption,
+  children,
+}: {
+  readonly caption?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <figure className="article-figure">
+      {children}
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
+
+/**
+ * The components an article can use. Fumadocs' own come first (code blocks
+ * with titles and copying, callouts, tabs, steps, headings with anchors,
+ * tables, images); the blog adds its own after them. Interactive
+ * components (audio demos, DSP visualizations, the Soundor web runtime) are
+ * added here too, each in its own file under src/components/mdx/ and loaded
+ * only by the articles that use them.
+ */
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Callout,
+    Figure,
+    Step,
+    Steps,
+    Tab,
+    Tabs,
+    ...components,
+  } satisfies MDXComponents;
+}
+
+export const useMDXComponents = getMDXComponents;

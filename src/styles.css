@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+/*
+ * Soundor's accent, the orange of its logo (#FF5A1F), darkened in the light
+ * theme and lightened in the dark one so small text on it stays readable
+ * (WCAG AA). Used sparingly: the category line over a title.
+ */
+@theme {
+  --color-brand: #c2410c;
+  /*
+   * Secondary text, a step darker than Fumadocs' neutral (45%), which falls
+   * just short of WCAG AA (4.5:1) on its light background.
+   */
+  --color-fd-muted-foreground: hsl(0, 0%, 40%);
+}
+
+.dark {
+  --color-brand: #ff8a5c;
+  --color-fd-muted-foreground: hsla(0, 0%, 70%, 0.8);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 2px;
+}
+
+/* The article's text: a size and leading for long reading. */
+.article-body {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.article-body :is(h2, h3, h4) {
+  scroll-margin-top: 5rem;
+}
+
+.article-figure {
+  margin-block: 2em;
+}
+
+.article-figure img {
+  margin-block: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-fd-border);
+}
+
+.article-figure figcaption {
+  margin-top: 0.75em;
+  font-size: 0.875rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+/* Display math scrolls sideways rather than overflowing a narrow screen. */
+.article-body .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/*
+ * Code blocks on white in the light theme: the syntax theme's comments keep
+ * WCAG AA contrast on it, which they miss on the default card grey.
+ */
+html:not(.dark) figure.shiki {
+  background-color: #fff;
+}
