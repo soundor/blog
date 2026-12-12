@@ -1,10 +1,8 @@
 import type { BaseLayoutProps, LinkItemType } from 'fumadocs-ui/layouts/shared';
 import { ExternalLink, Rss } from 'lucide-react';
 
-// The official Soundor logo, unmodified (assets/brand/LICENSE.md). There is
-// no Soundor Blog lockup: the publication's name follows it as text.
-import logoDark from '../../assets/brand/soundor-logo-on-dark.svg?url';
-import logo from '../../assets/brand/soundor-logo.svg?url';
+import logoDark from '../../assets/brand/soundor-blog-logo-on-dark.svg?url';
+import logo from '../../assets/brand/soundor-blog-logo.svg?url';
 import { repository, soundor } from '../site';
 import { categories, categoryIds } from './categories';
 
@@ -47,27 +45,22 @@ const links: LinkItemType[] = [
 export const layoutOptions = {
   nav: {
     title: (
-      <span className="inline-flex items-center gap-2.5">
-        {/* The wordmark is outlined in the theme's ink: one file per theme. */}
+      <>
         <img
           src={logo}
-          alt="Soundor"
-          width={128}
-          height={36}
-          className="h-8 w-auto dark:hidden"
+          alt="Soundor Blog"
+          width={93}
+          height={40}
+          className="h-10 w-auto dark:hidden"
         />
         <img
           src={logoDark}
-          alt="Soundor"
-          width={128}
-          height={36}
-          className="hidden h-8 w-auto dark:block"
+          alt="Soundor Blog"
+          width={93}
+          height={40}
+          className="hidden h-10 w-auto dark:block"
         />
-        <span aria-hidden className="h-5 w-px bg-fd-border" />
-        <span className="text-[1.0625rem] font-medium tracking-tight">
-          Blog
-        </span>
-      </span>
+      </>
     ),
   },
   githubUrl: repository,

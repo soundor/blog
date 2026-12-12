@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/soundor-logo-on-dark.svg">
-  <img alt="Soundor" src="assets/brand/soundor-logo.svg" height="64">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/soundor-blog-logo-on-dark.svg">
+  <img alt="Soundor Blog" src="assets/brand/soundor-blog-logo.svg" height="64">
 </picture>
 
 **Soundor Blog**: technical articles on audio plugin development, DSP, and
