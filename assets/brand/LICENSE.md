@@ -21,12 +21,14 @@ Files in this directory:
 - `soundor-logo.svg`
 - `soundor-logo-on-dark.svg`
 
-and the website's copies in `public/`:
+and the website's publisher logo in `public/`:
 
-- `public/icon.svg`
-- `public/favicon.ico`
-- `public/apple-touch-icon.png`
-- `public/social-preview.png`
+- `public/soundor-publisher-logo.png`
+
+The Soundor Blog artwork documented in [README.md](README.md) comes from
+the B1 “Posts in brackets” design mockup. Its variants and the corresponding
+website icons and social preview are brand assets, outside the website code's
+MIT license and the articles' license.
 
 ## What this notice does not change
 

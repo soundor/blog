@@ -18,7 +18,7 @@ export const defaultImage = {
   url: absolute('/social-preview.png'),
   width: 1280,
   height: 640,
-  alt: 'Soundor',
+  alt: siteName,
 } as const;
 
 export interface PageMeta {
@@ -113,7 +113,7 @@ export const publisher = {
   url: soundor,
   logo: {
     '@type': 'ImageObject',
-    url: absolute('/apple-touch-icon.png'),
+    url: absolute('/soundor-publisher-logo.png'),
     width: 180,
     height: 180,
   },

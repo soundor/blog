@@ -141,7 +141,7 @@ guidelines are soundor.dev's; link them.
 ## Design
 
 An engineering publication within the Soundor family: Fumadocs' neutral
-theme, the Soundor logo and header, the footer of the other Soundor sites.
+theme, the Soundor Blog logo and header, the footer of the other Soundor sites.
 Content first, restrained: no gradients, glass, decorative animation or
 marketing hero. The orange accent (`text-brand`) only marks categories.
 Keep text at WCAG AA contrast in both themes, every control reachable and
@@ -153,8 +153,8 @@ Reuse Fumadocs' components before writing new ones.
 The code and code examples are MIT; the articles' text and illustrations are
 CC BY-NC-ND 4.0 (`LICENSING.md`, `content/LICENSE.md`). Do not move
 editorial content out of `content/` or code into it. Keep third-party
-notices when adapting code. Do not modify the logo files in `assets/brand`
-(copies from `soundor/soundor`) or make new logos.
+notices when adapting code. Use the existing [brand assets](assets/brand/README.md)
+without modifying the logos or making new ones.
 
 ## Rules
 
