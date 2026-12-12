@@ -39,7 +39,7 @@ pnpm install --frozen-lockfile
 pnpm dev            # the site with live reload, drafts included
 pnpm build          # prerender to dist/client, then check the output
 pnpm preview        # serve dist/client as GitHub Pages does
-pnpm check          # format, lint, types, tests and build: what CI runs
+pnpm check          # format, lint, tests, build and types: what CI runs
 ```
 
 Articles are `content/posts/<slug>/index.mdx`, with their images beside
