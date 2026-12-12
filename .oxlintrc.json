@@ -1,0 +1,4 @@
+{
+  "ignorePatterns": ["**/.source/**", "**/routeTree.gen.ts"],
+  "plugins": ["import", "react", "typescript"]
+}
