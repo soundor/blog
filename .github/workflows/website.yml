@@ -1,0 +1,80 @@
+name: Website
+
+# blog.soundor.dev: the static site (Fumadocs on TanStack Start, prerendered
+# to dist/client), deployed to GitHub Pages from main. Run it by hand to
+# redeploy (Actions → Website → Run workflow, or `gh workflow run website.yml`).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer one waits rather than cancelling.
+concurrency:
+  group: website-deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # The organization's Actions variable. The build puts Umami's tracker
+      # in the pages only after launch (`launched` in src/site.ts); before
+      # it, preview visits are not counted and the ID may be missing.
+      UMAMI_WEBSITE_ID: ${{ vars.UMAMI_WEBSITE_ID }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      # After launch, a deploy without analytics stops here: the check
+      # below then requires the tracker in every page.
+      - name: Check the analytics configuration
+        id: analytics
+        run: |
+          if grep -q '^export const launched = true;' src/site.ts; then
+            if [ -z "$UMAMI_WEBSITE_ID" ]; then
+              echo "::error title=UMAMI_WEBSITE_ID is missing::The organization's Actions variable UMAMI_WEBSITE_ID is not set, or not visible to this repository (Organization settings → Secrets and variables → Actions → Variables). The launched site is not deployed without it."
+              exit 1
+            fi
+            echo "require=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pre-launch: the site is built without analytics."
+            echo "require=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the site
+        run: pnpm build
+        env:
+          REQUIRE_ANALYTICS: ${{ steps.analytics.outputs.require }}
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/client
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
