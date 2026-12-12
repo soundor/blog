@@ -1,0 +1,22 @@
+import { createRouter } from '@tanstack/react-router';
+
+import { NotFound } from './components/not-found';
+import { routeTree } from './routeTree.gen';
+
+export function getRouter() {
+  return createRouter({
+    routeTree,
+    // Every page is a folder's index.html on GitHub Pages, so its address
+    // ends with a slash; Pages redirects the address without one.
+    trailingSlash: 'always',
+    defaultPreload: 'intent',
+    scrollRestoration: true,
+    defaultNotFoundComponent: NotFound,
+  });
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof getRouter>;
+  }
+}
