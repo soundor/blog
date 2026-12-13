@@ -17,6 +17,7 @@ const port = Number(process.argv[2] ?? 4173);
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.xml': 'application/xml; charset=utf-8',
@@ -51,7 +52,13 @@ if (import.meta.main) {
       createReadStream(join(root, '404.html')).pipe(response);
       return;
     }
-    if (file.endsWith(`${sep}index.html`) && !pathname.endsWith('/')) {
+    // A folder without its slash, as GitHub Pages redirects it; a request
+    // for its index.html by name is served as it is.
+    if (
+      file.endsWith(`${sep}index.html`) &&
+      !pathname.endsWith('/') &&
+      !pathname.endsWith('/index.html')
+    ) {
       response.writeHead(301, { location: `${pathname}/` }).end();
       return;
     }

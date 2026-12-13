@@ -26,6 +26,10 @@ No workspace, no published package, no server, no CMS.
 - `src/components/`: the layout parts; `mdx.tsx` lists the components an
   article can use.
 - `scripts/check-site.ts`: checks the built site after every build.
+- `examples/<name>/`: complete Soundor plugin projects, with the VST3 and
+  web runtimes. `pnpm build:examples` builds each one's web runtime into
+  `public/examples/<name>/` (generated, never committed), the player an
+  article embeds.
 
 ## Commands
 
@@ -34,6 +38,7 @@ pnpm 12 and Node 24, through Corepack.
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
+pnpm build:examples   # before dev and build; needs Rust and wasm32-unknown-unknown
 pnpm check            # format, lint, test, build, typecheck: what CI's Check job runs
 pnpm typecheck        # after a build or dev run, which generate src/routeTree.gen.ts
 pnpm dev              # live reload, drafts included

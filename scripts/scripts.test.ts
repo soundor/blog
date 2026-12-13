@@ -37,6 +37,7 @@ const site = {
   'sitemap.xml': '<urlset></urlset>',
   'rss.xml': '<rss></rss>',
   'robots.txt': 'User-agent: *\nAllow: /\n',
+  'examples/e/index.html': `<html><head>${robotsMeta}</head></html>`,
 };
 
 function options(overrides: Partial<SiteOptions> = {}): SiteOptions {
@@ -45,6 +46,7 @@ function options(overrides: Partial<SiteOptions> = {}): SiteOptions {
     posts: [{ slug: 'a', draft: false, placeholder: true }],
     launched: false,
     requireAnalytics: false,
+    examples: ['e'],
     ...overrides,
   };
 }
@@ -114,6 +116,14 @@ describe('checkSite', () => {
       ),
       ['a/index.html: a draft was published'],
     );
+  });
+
+  it('requires every example, built and noindex', async () => {
+    tree({ ...site, 'examples/e/index.html': '<html></html>' });
+    assert.deepEqual(await checkSite(options({ examples: ['e', 'f'] })), [
+      'examples/e/index.html: indexable',
+      'examples/f/index.html: missing (run pnpm build:examples)',
+    ]);
   });
 });
 

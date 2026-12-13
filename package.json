@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "build": "vite build && node scripts/check-site.ts",
+    "build:examples": "node scripts/build-examples.ts",
     "check": "pnpm format && pnpm lint && pnpm test && pnpm build && pnpm typecheck",
     "dev": "vite dev",
     "format": "oxfmt --check",
