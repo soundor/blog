@@ -5,11 +5,14 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
 import type { ReactNode } from 'react';
 
+import { SimpleGain, SimpleTremolo } from './mdx/example-player';
 import { GainGraph } from './mdx/gain-graph';
 import { GainTimeline } from './mdx/gain-timeline';
+import { Prompt } from './mdx/prompt';
 import { SamplePlot } from './mdx/sample-plot';
-import { SimpleGain } from './mdx/simple-gain';
 import { PianoTrack, TrackRouting } from './mdx/tracks';
+import { TremoloExplainer } from './mdx/tremolo-explainer';
+import { VideoCard } from './mdx/video-card';
 
 /**
  * An illustration with its caption. The image inside is Markdown, so a file
@@ -54,13 +57,17 @@ export function getMDXComponents(components?: MDXComponents) {
     GainGraph,
     GainTimeline,
     PianoTrack,
+    Prompt,
     SamplePlot,
     SimpleGain,
+    SimpleTremolo,
     Step,
     Steps,
     Tab,
     Tabs,
     TrackRouting,
+    TremoloExplainer,
+    VideoCard,
     ...components,
   } satisfies MDXComponents;
 }

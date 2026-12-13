@@ -1,0 +1,457 @@
+---
+title: 'How to Build a VST Plugin with AI: A Step-by-Step Guide'
+description: Learn how to build a VST plugin with AI. Describe a tremolo in plain words, let a coding agent with Soundor Skills build it, then hear it, test it and load it in your DAW.
+date: 2026-12-13
+authors: [soundor]
+category: ai-development
+tags:
+  [
+    AI coding agents,
+    Soundor Skills,
+    VST3,
+    Audio plugin development,
+    Rust,
+    React,
+    DSP,
+  ]
+image: ./social.png
+---
+
+import videoThumbnail from './compressor-video.webp';
+
+Have an idea for an audio plugin but don't know where to start? You can describe it to an AI coding agent in plain words and let it write the code, run the tests and build the plugin. You stay in charge: you decide what it should sound like, listen to the result and ask for changes.
+
+In this guide we'll build a VST plugin with AI from start to finish. It's a tremolo effect called Simple Tremolo, made with [Soundor](https://soundor.dev/) and the [Soundor Skills](https://skills.soundor.dev/), a set of instructions that teach coding agents how to build audio plugins. You can play with the finished plugin right here, then follow the same steps on your computer.
+
+## Try the plugin we're going to build
+
+Start with your listening volume low. Press Play in the bar at the bottom of the player and let the chords repeat. Then turn up the Depth knob. You'll hear the sound get louder and quieter, over and over. That's tremolo, and it's what we're going to build.
+
+<SimpleTremolo />
+
+Here's what each control does:
+
+- **Rate** sets how quickly the volume goes up and down.
+- **Depth** sets how noticeable the effect is. At 0 % you hear the chords unchanged.
+- **Mix** sets how much of the processed sound you hear against the original.
+- **Waveform** sets the pattern the volume follows: a smooth sine, an even triangle or an on/off square.
+
+Try Square with Rate around 6 Hz. The chords start to stutter. Now switch back to Sine and slow Rate down to 1 Hz. It sounds more like a gentle swell.
+
+The dial follows you. One turn is one second, so at 4 Hz you'll see four petals, and the top of the dial is the volume you're hearing now. The petals' shape is calculated from the settings rather than recorded from the sound. The turning comes from the plugin's audio code, so the dial only moves while sound plays.
+
+## How does a tremolo work?
+
+Imagine turning a volume knob up and down, again and again, while a guitar chord rings out. That's essentially what a tremolo does. The plugin just does it more evenly than a hand could.
+
+Below is a drawing of the idea. The top line is a steady tone. The middle line is the volume. The green wave at the bottom is the tone at that volume. Change the controls and watch the bottom line.
+
+<TremoloExplainer />
+
+At 0 % Depth the volume line stays at the top and the result looks just like the original. Raise Depth and the dips get deeper. Raise Rate and they come more often.
+
+The thing that moves the volume is called a low-frequency oscillator, or LFO. An oscillator is anything that repeats a shape over and over. "Low frequency" means it repeats slowly, a few times a second, which is far too slow to hear as a note. You hear it as a pulse instead.
+
+Simple Tremolo is a conventional audio effect. AI helped write its code, but there's no AI inside the plugin: it multiplies each sample by a volume curve, the same way a tremolo pedal has for decades.
+
+## Can AI really build a VST plugin?
+
+Yes, with your help. A coding agent is an AI assistant that works inside a project folder. It can run commands, read and write files and check its own work. For a plugin, that means it can create the project, write the code that processes audio, build the interface, run tests and fix what fails.
+
+It can analyse audio in plenty of ways: measure levels, read the samples, even draw a spectrogram. What it can't tell you is whether you like the result. Whether the effect sounds good, and whether it's the sound you had in mind, is your call. It can also make mistakes, as we'll see. So treat its work the way you'd treat a helpful collaborator's: look at it, try it and ask questions.
+
+If you'd like to understand what a VST plugin is and how plugins process audio, our [beginner's guide to making a VST plugin](/how-to-make-a-vst-plugin/) explains it by building a single volume knob. You don't need to read it first.
+
+## What are Soundor Skills?
+
+Think of Skills as a set of framework-specific instructions that help your AI agent understand how to work with Soundor. An agent knows a lot about programming in general. It doesn't automatically know the commands, files and rules of one particular audio framework, or how its latest version works.
+
+The Soundor Skills are six folders of instructions in the open [Agent Skills](https://agentskills.io/specification) format:
+
+| Skill                         | What it teaches the agent                                          |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `soundor-create-plugin`       | Create a working plugin from an empty folder                       |
+| `soundor-plugin-architecture` | Decide what's a parameter, what's saved and what the DAW can see   |
+| `soundor-dsp`                 | Write audio processing in Rust that's safe to run in real time     |
+| `soundor-plugin-design`       | Design clear, accessible plugin interfaces with Soundor Components |
+| `soundor-testing`             | Choose and write the right tests                                   |
+| `soundor-debug-plugin`        | Find and fix bugs by inspecting the running plugin                 |
+
+Your agent reads each skill's short description when it starts. When your request matches one, it loads that skill's full instructions. You don't need to name them.
+
+Here's how that played out for us. Before writing any audio code, the agent loaded `soundor-dsp`. It told the agent to avoid allocating memory while processing audio and to smooth every change to the volume so it wouldn't click. Earlier, `soundor-create-plugin` had warned about a common trap: interface tests that use Soundor Components fail with an error about a `soundor:` protocol unless you change one setting. Our first test run hit exactly that error, and the fix was already in the instructions.
+
+## What you'll need
+
+You'll need an AI coding agent that supports Agent Skills and can run commands. The Skills installer supports Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode and many more.
+
+You'll also need the tools Soundor uses to build a plugin:
+
+- Node.js and npm or pnpm, to run Soundor's tools and build the interface.
+- Rust with Cargo, which compiles the audio code, and its `wasm32-unknown-unknown` target for the browser version.
+- Your system's C++ build tools, which link the VST3 plugin. You won't write any C++.
+- A DAW that loads VST3 effects, for the last step.
+
+The [installation guide](https://soundor.dev/docs/getting-started/#requirements) lists the exact versions and the build tools for Linux, macOS and Windows. Install those yourself. Once Node.js and Rust are there, the agent creates the project, installs its packages and checks your setup with Soundor's `doctor` command, which tells you if anything is missing.
+
+## How to build a VST plugin with AI
+
+We built Simple Tremolo with Claude Code and the Soundor Skills, in the same steps you'll follow below. The prompts in this section are the ones we'd suggest you start with. Ours were longer and more detailed, so we've shortened them into something you can copy. What we tell you about each step, including the mistakes, comes from our actual run.
+
+The [full source code for Simple Tremolo](https://github.com/soundor/blog/tree/main/examples/simple-tremolo) is on GitHub if you'd like to compare.
+
+### 1. Set up Soundor Skills
+
+Create an empty folder for your plugin and open your terminal in it. Then install the skills with the [Skills CLI](https://github.com/vercel-labs/skills):
+
+```bash
+npx skills add soundor/skills
+```
+
+If you use pnpm, run `pnpm dlx skills add soundor/skills` instead. The installer lists the six skills and asks which agents to install them for. It copies them into the folder your agent reads, such as `.claude/skills/` for Claude Code or `.agents/skills/` for Codex, Cursor and others. The [installation docs](https://skills.soundor.dev/docs/installation) cover installing them for every project at once.
+
+Now start your agent in the same folder and check that it can see them:
+
+<Prompt title="Check the skills">
+
+Which Soundor skills can you use, and what is each one for?
+
+</Prompt>
+
+It should name all six. If it doesn't, check that the skills ended up in the folder for your agent and restart it.
+
+### 2. Describe your plugin idea
+
+A good first prompt answers four questions in everyday language:
+
+- What should the plugin do to the sound?
+- Which controls does it need?
+- What should the interface look like?
+- Which framework, and which versions of it, should it use: a VST3, a browser preview or both?
+
+Keep the first version small. You can add features once the basics work. Here's the prompt we'd start Simple Tremolo with:
+
+<Prompt title="Your first prompt">
+
+Create a simple tremolo audio plugin using Soundor and the Soundor Skills. Call it Simple Tremolo.
+
+I want three knobs: Rate, Depth and Mix. Rate should go from 0.1 to 12 Hz, starting at 4 Hz. Depth and Mix should go from 0 to 100 %. Start with a sine-wave tremolo.
+
+Make the interface clean and compact using official Soundor components and icons.
+
+I want to preview the plugin in a browser and eventually build it as a VST3.
+
+</Prompt>
+
+If you're not sure what a sensible range is, leave it out. The agent will pick one and tell you what it assumed. You can also ask it to explain any term it uses.
+
+### 3. Build your first version
+
+From that prompt, the agent created the project with Soundor's official starter, `create-soundor-app`. Then it worked through three files you'll hear about again:
+
+```text
+soundor.config.ts       The plugin's name and its controls: Rate, Depth, Mix
+lib/src/processor.rs    The Rust code that changes the sound
+src/app/app.tsx         The interface, built with React and TypeScript
+```
+
+You don't need to read every line. The agent's summary should tell you what each part does. The key idea is in `processor.rs`: for every sample, it works out where the LFO is and turns the sound down by that much.
+
+<details>
+<summary>See the line of Rust that makes the tremolo</summary>
+
+This is the calculation at the heart of `lib/src/processor.rs`. `lfo` goes from 0 (quietest) to 1 (loudest). Depth and Mix arrive as numbers from 0 to 1.
+
+```rust title="lib/src/processor.rs (excerpt)"
+fn gain(lfo: f32, depth: f32, mix: f32) -> f32 {
+    let wet = 1.0 - depth * (1.0 - lfo);
+    (1.0 - mix) + mix * wet
+}
+```
+
+At 0 Depth, `wet` is always 1, so the sound passes through unchanged. At 0 Mix, the result is 1 whatever the LFO does. Neither can ever go above 1, so the tremolo only turns the sound down.
+
+The rest of the file moves the LFO forward by `rate / sample rate` each sample, so it runs at the same speed whatever sample rate your DAW uses. It also glides to new settings over about 10 milliseconds so that turning a knob doesn't click. The [Rust processor guide](https://soundor.dev/docs/rust-processor/) explains how Soundor hands audio to this code.
+
+</details>
+
+The agent also wrote tests for the audio before going further. They checked that 0 % Depth and 0 % Mix leave the sound unchanged, that a 4 Hz setting really dips four times a second at 44.1, 48 and 96 kHz, and that the volume never goes above the original. All nine passed on the first run.
+
+Then it built the browser version and took a screenshot. Here's the first working version:
+
+<Figure
+  maxWidth={420}
+  caption="The first version in its browser build: three knobs and a sine tremolo. The knob names are hard to read against the dark background, something we fixed later."
+>
+  ![The first version of Simple Tremolo: a title and three orange knobs for
+  Rate, Depth and Mix, with their names barely visible on a dark
+  background](./first-version.png)
+</Figure>
+
+To try your own first version, ask the agent how to open it. In the project we built, `pnpm dev:web` prints a local address you can open in your browser. `pnpm dev` opens the VST3 in Soundor's own plugin host on your desktop.
+
+### 4. Make it your own
+
+Building a plugin with AI is an iterative process. You listen, notice what you'd like to change and ask for it, one step at a time. Here are the follow-up prompts we'd use for Simple Tremolo.
+
+First, more sounds to choose from:
+
+<Prompt title="Add waveform options">
+
+Add sine, triangle and square waveform options so I can change the pattern of the tremolo effect. Keep the interface simple and use Soundor components and icons.
+
+</Prompt>
+
+The agent added a Waveform control and taught the processor two new shapes. A square wave switches the volume instantly, and an instant jump in volume makes a click. So the agent gave the square's edges a 2 millisecond slope. That's short enough to still sound like a hard on/off, but it softens the click. It also crossfades for a few milliseconds when you switch waveforms.
+
+Its own tests caught two problems on the way. One was a bug in its code. The other was a test it had written wrong: it expected smoother edges than the 2 millisecond slope could give. It fixed both.
+
+The screenshot caught a third problem, one the tests couldn't see. The waveform selector was squeezed into a narrow box, and its labels ran into each other:
+
+<Figure
+  maxWidth={420}
+  caption="The browser build after the first waveform prompt. The agent spotted the squeezed selector in its screenshot and fixed it before moving on."
+>
+  ![Simple Tremolo with a waveform selector in which Triangle and Square
+  overlap](./selector-bug.png)
+</Figure>
+
+This is why it's worth asking your agent to look at its work. Ask it for screenshots and look at them yourself, too.
+
+Next, make the effect visible:
+
+<Prompt title="Add a graph">
+
+Add a graph that shows how the volume changes over time. Update the graph when I change Rate, Depth, Mix or the waveform.
+
+</Prompt>
+
+The agent drew the graph with the [Plot](https://components.soundor.dev/docs/components/plot) from Soundor Components. It used a copy of the processor's volume formula in TypeScript, so the graph shows the same shape you hear. Later, it added tests that check the copy against the same numbers as the Rust tests.
+
+<Figure
+  maxWidth={420}
+  caption="The graph shows one second of the volume, calculated from the settings."
+>
+  ![Simple Tremolo with an orange sine curve above the waveform selector and the
+  three knobs](./graph.png)
+</Figure>
+
+Then a tidy-up:
+
+<Prompt title="Polish the interface">
+
+Make the interface more polished and compact. Use consistent spacing, clear labels and existing Soundor components. Don't add unnecessary features.
+
+</Prompt>
+
+This is where the agent fixed the knob labels from the first version. Soundor Components come with a light theme, so it used that instead of the starter's dark background and kept the graph on a dark display panel. It added a Reset button and a caption that says the graph is calculated.
+
+<Figure
+  maxWidth={424}
+  caption="After the polish prompt: tidy and readable, and much like any other plugin."
+>
+  ![Simple Tremolo on a light background: a Reset button, a dark graph of a
+  triangle wave, a waveform selector and three knobs](./polished.png)
+</Figure>
+
+Everything worked, but it looked like a template. That's what you get when you ask for "polished and compact". An agent can do much more than tidy up, so ask for something with character:
+
+<Prompt title="Give it a design of its own">
+
+The interface works, but it looks generic. Give Simple Tremolo a design with real character. Make the tremolo itself the centrepiece, something I can watch move in time with the sound. Keep every control readable and usable from the keyboard, and keep using Soundor components and icons.
+
+</Prompt>
+
+The agent replaced the graph with a dial. One turn of the dial is one second, so the volume pattern wraps around it: at 4 Hz you get four petals, and a square wave gives hard-edged blocks. The top of the dial is now. The petals turn past it as the sound plays, and the centre glows as loud as the sound is at that moment.
+
+For the dial to keep time with the sound, the interface has to know where the LFO is. So the agent had the Rust code send the LFO's position to the interface after every block of audio, through a Soundor [native stream](https://soundor.dev/docs/api/native/#streams). The dial stands still in silence and turns while sound plays. The petals' shape is still calculated from the settings.
+
+For the look, it chose a dark, warm theme with one ember colour for everything that moves. It didn't draw its own knobs. It recoloured the Soundor components, so they still work with automation, the keyboard and screen readers.
+
+It made two mistakes this time. The type checker caught a type it imported from the wrong module, and its screenshot showed an empty gap in the right-hand column, which it closed. It also added tests for the dial: one checks what it tells a screen reader, and one in a real browser checks that it stays still before Play and turns once the sound starts.
+
+<Figure
+  maxWidth={640}
+  caption="The finished VST3 editor in Soundor's VST3 host, with the triangle waveform at 2 Hz and 60 % depth: two petals, each dipping to 40 %, just inside the dotted 50 % ring."
+>
+  ![The finished Simple Tremolo on a dark, warm background: a round dial with
+  two orange petals around a glowing centre and a marker at the top, beside a
+  Reset button, a waveform selector set to Triangle, and knobs for Rate at 2 Hz,
+  Depth at 60 percent and Mix at 100 percent](./simple-tremolo.png)
+</Figure>
+
+<details>
+<summary>How does the interface connect to the sound?</summary>
+
+Each control is a [Soundor component](https://components.soundor.dev/docs) bound to a parameter declared in `soundor.config.ts`. Here's the waveform parameter the agent added:
+
+```ts title="soundor.config.ts (excerpt)"
+waveform: {
+  type: 'choice',
+  label: 'Waveform',
+  options: [
+    { value: 'sine', label: 'Sine' },
+    { value: 'triangle', label: 'Triangle' },
+    { value: 'square', label: 'Square' },
+  ],
+  default: 'sine',
+},
+```
+
+And here's how `src/app/app.tsx` puts it and the knobs on screen:
+
+```tsx title="src/app/app.tsx (excerpt)"
+<SegmentedControl parameter={parameters.waveform} fill />
+<Knob parameter={parameters.rate} size="lg" />
+<Knob parameter={parameters.depth} />
+<Knob parameter={parameters.mix} />
+```
+
+`parameter={…}` is the whole connection. The knob takes its name, range and units from the config, and your DAW can automate the same parameters. The icons come from [Soundor Icons](https://icons.soundor.dev/), and the [parameters guide](https://soundor.dev/docs/parameters/) explains the rest.
+
+</details>
+
+### 5. Test your plugin and use it in a DAW
+
+Once you like how it sounds, ask the agent to check its work properly:
+
+<Prompt title="Check the implementation">
+
+Review the plugin and check that the controls work correctly. Make sure the modulation behaves as expected at different sample rates and that the audio processing follows Soundor's recommended practices. Add and run appropriate tests, and fix any problems you find.
+
+</Prompt>
+
+Our agent ran four kinds of checks. Tests of the Rust code measured the volume curves, the smoothing and the crossfades, and confirmed the processing never allocates memory. UI tests clicked and typed on the interface. A test in a real browser played the chords through the plugin and measured the output: full depth on a slow square wave really did fall silent, and turning Mix down brought the sound back. The last set loaded the VST3 in Soundor's plugin host, moved its knobs and checked that a saved session restored the settings.
+
+That run found one more mistake. When the agent renamed the plugin to Simple Tremolo, the VST3 tests were still looking for the starter's old name, so they couldn't find the plugin. Fixing the path was all it took. In the end, 16 Rust tests, 12 UI tests, 7 browser tests and 6 VST3 host tests passed.
+
+Then build the version you'll install:
+
+<Prompt title="Build the plugin">
+
+Build the VST3 and browser versions of Simple Tremolo using Soundor's supported build workflow. Verify that the builds succeed and explain how I can try the plugin.
+
+</Prompt>
+
+The agent ran the project's build command:
+
+```bash
+pnpm build
+```
+
+It put the VST3 in `.soundor/dist/vst3/Simple Tremolo.vst3` and the browser version in `.soundor/dist/web/`. If you can't see `.soundor`, enable hidden files in your file manager. Close your DAW and copy the whole `Simple Tremolo.vst3` bundle to the folder for your system:
+
+| System  | Installation folder                   |
+| ------- | ------------------------------------- |
+| Linux   | `~/.vst3/`                            |
+| macOS   | `~/Library/Audio/Plug-Ins/VST3/`      |
+| Windows | `C:\Program Files\Common Files\VST3\` |
+
+Open your DAW, rescan your plugins and insert Simple Tremolo on a track with sustained chords: a guitar, a piano or a pad.
+
+Now it's your turn to test, because there are things only you can check:
+
+- Turn Depth all the way down. The sound should be exactly as it was. That's a simple way to check that the effect behaves as expected.
+- Toggle bypass, your DAW's switch for skipping an effect, with Mix at 0 %. You shouldn't hear a difference.
+- Draw some automation for Rate and play it back with the plugin window closed.
+- Save your project, reopen it and check that the knobs come back where you left them.
+- Listen to the square wave at full depth. If the edges click more than you'd like, ask the agent to soften them.
+
+Our tests ran the plugin in Soundor's own VST3 host on Linux, not in a commercial DAW, and they measured the sound rather than listening to it. A plugin also only builds for the system you build it on, so a friend on another system will need their own build.
+
+## Watch another plugin being built
+
+Want to see another example of audio plugin development? In this video, we build a compressor with Soundor. It's a different plugin from Simple Tremolo, so you'll see different controls and different processing.
+
+<VideoCard
+  href="https://youtu.be/X52cY6dAs_w"
+  title="How to Build Your Own VST Plugins with AI"
+  thumbnail={videoThumbnail}
+  site="YouTube"
+/>
+
+## Tips for building plugins with AI
+
+**Start with a small idea.** One effect with two or three controls is a good first plugin. You can always ask for more.
+
+**Describe the behavior, not just the name.** "A tremolo" is a start. "The volume should dip four times a second, and at 0 % Depth the sound shouldn't change" gives the agent something it can test.
+
+**Add features one at a time.** Listen after each change. If something breaks, you'll know which request caused it.
+
+**Ask the agent to explain.** "What does the LFO do?" or "Why did you add smoothing?" are good questions. You'll learn how your plugin works as you build it.
+
+**Listen to every version.** Tests can show that the volume dips four times a second. Only you can decide whether you like how it sounds.
+
+**Ask for a design, not just a tidy-up.** "Polished and compact" gets you something neat and forgettable. Tell the agent what should be the centre of attention and how it should feel, and it can design something you won't find in other plugins.
+
+**Ask the agent to test and to show you.** Ask which tests it added and what they check. Ask for a screenshot of the interface and look at it.
+
+**Check important changes before you continue.** Save a copy, or use Git, once a version works. Then you can always go back.
+
+## Frequently asked questions
+
+<details>
+<summary>Can AI create a VST plugin?</summary>
+
+An AI coding agent can write the code for a VST plugin, build it and test it, as it did for Simple Tremolo. It works best with you guiding it: describing what you want, listening to the result and asking for changes. Expect to go back and forth a few times.
+
+</details>
+
+<details>
+<summary>Can I build a VST plugin without knowing C++?</summary>
+
+Yes. With Soundor, the audio code is Rust and the interface is React and TypeScript, so you don't write any C++. Your computer's C++ build tools still need to be installed, because the build uses them to put the plugin together.
+
+</details>
+
+<details>
+<summary>Do I need programming experience?</summary>
+
+Not to get a first plugin working. You'll need to install a few tools, run commands in a terminal and read what the agent tells you. Some programming knowledge helps you review its changes and fix problems, and building plugins with an agent is a good way to learn.
+
+</details>
+
+<details>
+<summary>What are Soundor Skills?</summary>
+
+They're instructions that teach AI coding agents how to build audio plugins with Soundor: how to create a project, write real-time-safe audio code in Rust, design the interface, test it and debug it. They're free and [open source](https://github.com/soundor/skills).
+
+</details>
+
+<details>
+<summary>Which AI coding agents can I use?</summary>
+
+Any agent that supports Agent Skills and can run commands on your computer. The Skills CLI installs them for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode and many others. Its [list of agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) has the full set.
+
+</details>
+
+<details>
+<summary>Can I build an instrument instead of an effect?</summary>
+
+Yes. Soundor plugins can be instruments that play MIDI notes, such as synthesizers. Describe the instrument you want, with the notes it should respond to and its controls. As with an effect, start small.
+
+</details>
+
+<details>
+<summary>Can I sell a plugin I built with AI?</summary>
+
+Possibly, but check the details first. Soundor and the Soundor Skills are MIT-licensed, and each build lists the licenses of the code it includes in a `licenses` folder. Read those, your AI tool's terms and the [VST3 SDK's license and trademark terms](https://github.com/steinbergmedia/vst3sdk). If you plan to sell it, test it in the DAWs your customers use. If you're unsure about the legal side, ask someone qualified.
+
+</details>
+
+<details>
+<summary>How do I know if an AI-generated plugin works correctly?</summary>
+
+Ask the agent to write tests that measure the audio, and to tell you what they check. Then listen to it yourself in your DAW, with different sounds and settings, and try the checks from step 5. Tests catch mistakes you'd never hear, and your ears tell you whether it's the sound you want.
+
+</details>
+
+## Where to go from here
+
+You've heard a tremolo, learned what an LFO does and seen how an AI agent turns a few plain-language prompts into a VST3 plugin you can load in your DAW.
+
+Now try your own idea. Maybe it's a filter that opens and closes in time with the music, or a simple delay. Describe it in a few sentences, start small and build it up one prompt at a time.
+
+To go further, browse the [Soundor Skills documentation](https://skills.soundor.dev/docs), the [Soundor docs](https://soundor.dev/docs/) and the [web runtime guide](https://soundor.dev/docs/web-runtime/), which runs the player at the top of this page. And if you'd like to know what's happening under the hood, the [beginner's guide](/how-to-make-a-vst-plugin/) walks you through a plugin by hand.
+
+Have fun, and make something you want to hear.
