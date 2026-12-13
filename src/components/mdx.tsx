@@ -5,6 +5,12 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
 import type { ReactNode } from 'react';
 
+import { GainGraph } from './mdx/gain-graph';
+import { GainTimeline } from './mdx/gain-timeline';
+import { SamplePlot } from './mdx/sample-plot';
+import { SimpleGain } from './mdx/simple-gain';
+import { PianoTrack, TrackRouting } from './mdx/tracks';
+
 /**
  * An illustration with its caption. The image inside is Markdown, so a file
  * beside the article is bundled with its size:
@@ -18,12 +24,14 @@ import type { ReactNode } from 'react';
 export function Figure({
   caption,
   children,
+  maxWidth,
 }: {
   readonly caption?: ReactNode;
   readonly children: ReactNode;
+  readonly maxWidth?: number;
 }) {
   return (
-    <figure className="article-figure">
+    <figure className="article-figure mx-auto" style={{ maxWidth }}>
       {children}
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
@@ -43,10 +51,16 @@ export function getMDXComponents(components?: MDXComponents) {
     ...defaultMdxComponents,
     Callout,
     Figure,
+    GainGraph,
+    GainTimeline,
+    PianoTrack,
+    SamplePlot,
+    SimpleGain,
     Step,
     Steps,
     Tab,
     Tabs,
+    TrackRouting,
     ...components,
   } satisfies MDXComponents;
 }
