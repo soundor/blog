@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
+import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
@@ -34,6 +35,25 @@ export default defineConfig({
           // GitHub's themes in the variants whose colours keep WCAG AA
           // contrast on the code blocks' background.
           rehypeCodeOptions: {
+            transformers: [
+              ...(rehypeCodeDefaultOptions.transformers ?? []),
+              {
+                // Fumadocs' copy button should skip deleted lines in Shiki diffs.
+                code(code) {
+                  for (const line of code.children) {
+                    if (line.type !== 'element') continue;
+                    const classes = line.properties.class;
+                    if (
+                      Array.isArray(classes) &&
+                      classes.includes('diff') &&
+                      classes.includes('remove')
+                    ) {
+                      this.addClassToHast(line, 'nd-copy-ignore');
+                    }
+                  }
+                },
+              },
+            ],
             themes: {
               light: 'github-light-high-contrast',
               dark: 'github-dark-default',
@@ -47,7 +67,11 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       pages,
-      prerender: { enabled: true, crawlLinks: true, failOnError: true },
+      prerender: {
+        enabled: true,
+        crawlLinks: true,
+        failOnError: true,
+      },
     }),
     react(),
   ],

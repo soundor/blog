@@ -23,3 +23,7 @@ src/routeTree.gen.ts
 .source/
 .tanstack/
 .output/
+examples/*/.soundor/
+# The examples' web builds: pnpm build:examples.
+public/examples/
+examples/*/lib/target/

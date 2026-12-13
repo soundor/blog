@@ -53,6 +53,14 @@ jobs:
             echo "require=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The players the articles embed (public/examples/, not committed):
+      # each example's web runtime, with its Rust code built to WebAssembly.
+      # The runner's rustup provides the stable toolchain the examples pin.
+      - name: Build the examples
+        run: |
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          pnpm build:examples
+
       - name: Build the site
         run: pnpm build
         env:

@@ -1,3 +1,5 @@
+import { soundor } from '../site.ts';
+
 /**
  * The blog's authors. An article names its authors by these IDs
  * (`authors: [placeholder]`), which the content schema checks.
@@ -7,6 +9,7 @@
  * them.
  */
 export interface Author {
+  readonly type?: 'Person' | 'Organization';
   readonly name: string;
   /** One line about the author, shown in an article's byline. */
   readonly title?: string;
@@ -15,6 +18,8 @@ export interface Author {
 }
 
 export const authors = {
+  'dmitrii-balakin': { name: 'Dmitrii Balakin', type: 'Person' },
+  soundor: { name: 'Soundor', type: 'Organization', url: soundor },
   placeholder: {
     name: 'Placeholder Author',
     title: 'Lorem ipsum fixture',

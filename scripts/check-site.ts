@@ -11,9 +11,12 @@
  * - placeholder articles are `noindex` and absent from the sitemap, the feed
  *   and structured data, and the site cannot launch while one exists;
  * - with REQUIRE_ANALYTICS=true (the deploy after launch), every page
- *   carries Umami's tracker.
+ *   carries Umami's tracker;
+ * - every example in examples/ was built (pnpm build:examples) into
+ *   examples/<name>/, a player the articles embed rather than a page: it is
+ *   always `noindex` and skips the page checks above.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { glob } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -25,6 +28,8 @@ export interface SiteOptions {
   readonly posts: readonly PostFile[];
   readonly launched: boolean;
   readonly requireAnalytics: boolean;
+  /** The examples' names: the folders in examples/. */
+  readonly examples: readonly string[];
 }
 
 const noindex = /<meta name="robots" content="[^"]*noindex[^"]*"\/?>/;
@@ -52,7 +57,12 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
   };
 
   const pages: string[] = [];
-  for await (const page of glob('**/*.html', { cwd: root })) pages.push(page);
+  for await (const page of glob('**/*.html', {
+    cwd: root,
+    exclude: ['examples/**'],
+  })) {
+    pages.push(page);
+  }
   if (!pages.includes('404.html')) problems.add('404.html: missing');
 
   for (const page of pages) {
@@ -141,6 +151,14 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
       problems.add(`rss.xml: lists placeholder ${post.slug}`);
     }
   }
+  for (const example of options.examples) {
+    const host = `examples/${example}/index.html`;
+    if (!existsSync(join(root, host))) {
+      problems.add(`${host}: missing (run pnpm build:examples)`);
+    } else if (!noindex.test(readFileSync(join(root, host), 'utf8'))) {
+      problems.add(`${host}: indexable`);
+    }
+  }
   return [...problems].sort();
 }
 
@@ -150,6 +168,11 @@ if (import.meta.main) {
     posts: listPosts(),
     launched,
     requireAnalytics: process.env.REQUIRE_ANALYTICS === 'true',
+    examples: readdirSync(new URL('../examples/', import.meta.url), {
+      withFileTypes: true,
+    })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name),
   });
   if (problems.length > 0) {
     console.error(problems.join('\n'));

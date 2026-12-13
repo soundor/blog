@@ -1,0 +1,427 @@
+---
+title: "How to Make a VST Plugin: A Beginner's Guide"
+description: Learn how to make a VST plugin by building a single volume knob. Hear what gain does, explore the Rust and React code, then try your effect on a track.
+date: 2026-12-13
+authors: [dmitrii-balakin]
+category: tutorials
+tags: [VST3, Audio plugin development, Rust, React, TypeScript, DSP]
+image: ./social.png
+featured: true
+---
+
+Imagine you've recorded a guitar and a vocal. When you play them together, the guitar drowns out the singer. You reach for the guitar's volume control and turn it down. What would it take to build that control yourself?
+
+If you're learning how to make a VST plugin, I'd start with that one knob. You already know what it should sound like. Turn it down and the guitar should get quieter. If the pitch changes or you hear a click, you know something needs a closer look.
+
+We'll start with a working effect called Simple Gain. You can hear it right here, then build it on your computer and try it on a recording of your own.
+
+## Try Simple Gain
+
+Start with your listening volume low. Press Play below the knob and let the melody repeat once. Then drag the knob down slowly, or focus it and press the down arrow.
+
+<SimpleGain />
+
+Press Reset. The display returns to 0.0 dB, but you can still hear the music. Why doesn't zero mean silence?
+
+The knob shows how much we're changing the level of the incoming sound. We call that change gain and measure it in decibels (dB). **0 dB means “leave the sound at its original level.”** Negative values turn the melody down. Positive values turn it up.
+
+Now try the Mute switch below Reset. The melody disappears, but the number stays put. Switch it back off. We'll write the Rust code that makes that work.
+
+## What is a VST plugin?
+
+The player above supplies the melody. Simple Gain changes its level. In a recording session, the program you use to record and mix music takes the player's place. It's called a digital audio workstation, or DAW.
+
+Picture our guitar and vocal recording. Each part gets its own row in the DAW, called a track. The two tracks play together, but you can change one without touching the other.
+
+A plugin is a small program that another application, its host, loads. When you put Simple Gain on the guitar track, the DAW acts as the host. It sends the guitar through the plugin before mixing it with the vocal.
+
+<TrackRouting />
+
+Simple Gain is an effect because it changes audio that already exists. But what if you want to add a piano part and you don't have a piano? That's where a different kind of plugin comes in: a virtual instrument.
+
+<PianoTrack />
+
+You can draw those notes in the DAW or play them on a MIDI keyboard. The piano plugin creates the sound. Once you have that audio, you can send it through Simple Gain just like the guitar.
+
+VST stands for Virtual Studio Technology. It's a plugin format, a set of rules for how the plugin and its host talk to each other. We'll use VST3, the current generation of Steinberg's format.
+
+I'd start with VST3 because so many DAWs support it. You can use your effect in REAPER and share it with a friend who uses Cubase or Ableton Live. They'll just need a build for their operating system and processor.
+
+Other plugin formats include Audio Units (AU), AAX and [CLAP](https://github.com/free-audio/clap).
+
+Curious about what a host and plugin actually say to each other? Steinberg publishes the [VST3 development kit](https://github.com/steinbergmedia/vst3sdk) and [example plugins](https://github.com/steinbergmedia/vst3_public_sdk/tree/master/samples/vst) you can explore.
+
+## How do audio plugins work?
+
+If you zoom far enough into a recording, the familiar shape of a waveform breaks down into individual points. Each point is a sample, a number representing the signal at one instant. Read the dots below from left to right. A dot above the center line is positive. One below it is negative.
+
+<SamplePlot />
+
+Try the dot at −0.4. Multiplying it by 0.5 gives you −0.2. It's still below the line, just closer to the center. Do that to every sample and the whole wave gets smaller without changing the timing of a single note.
+
+That multiplication is our first digital signal processing (DSP) algorithm. Turning the knob changes a setting called the gain parameter. The processor converts that setting from decibels to a multiplier and applies it to every sample.
+
+Watch what happens to the first peak below. At −6 dB, the processor takes an input of 0.24 and gives us about 0.12. Try resetting the gain to 0 dB. Where did the dashed line go?
+
+<GainGraph />
+
+At 0 dB, the multiplier is one. The output sits right on top of the input.
+
+What if the guitar only drowns out the vocal during the chorus? You can draw a dip in the guitar's gain in your DAW. Each time the chorus comes around, the DAW changes the same parameter you'd change by hand. That's automation. It works even when the plugin window is closed.
+
+<GainTimeline mode="automation" />
+
+<details>
+<summary>How do you convert decibels to a multiplier?</summary>
+
+The processor uses this formula:
+
+$$
+\text{linear gain} = 10^{\text{gain in dB}/20}
+$$
+
+At 0 dB the multiplier is 1, so a sample of −0.4 stays −0.4. At −20 dB the multiplier is 0.1, so the same sample becomes −0.04. Try those settings on the graph. Notice that turning the gain down shrinks the wave without flipping it upside down.
+
+</details>
+
+## What programming languages do you need?
+
+You may have seen C++ in other tutorials. It's a common choice with frameworks like [JUCE](https://juce.com/learn/course/) and [iPlug2](https://github.com/iPlug2/iPlug2).
+
+A framework handles the details of talking to the DAW so you can focus on what your effect does. If the framework supports several plugin formats, you can reuse the same audio code across them. The math that turns down the guitar stays the same.
+
+Here we'll use [Soundor](https://soundor.dev/). Rust handles the audio. We'll use React and TypeScript for the interface. That code runs as JavaScript, separately from the audio processing.
+
+If Rust is new to you, I'd start by getting the plugin running. The starter already handles gain. We'll make one small change to how it calculates the volume when we add Mute.
+
+## How to make your first VST plugin
+
+You can find the [full source code for Simple Gain on GitHub](https://github.com/soundor/blog/tree/main/examples/simple-gain) if you'd like to follow along with the finished project open.
+
+### 1. Run the starter
+
+You'll need a code editor, Node.js, pnpm, Rust and the build tools for your computer. If you're setting these up for the first time, follow the [installation guide](https://soundor.dev/docs/getting-started/). You can leave your DAW closed for now.
+
+<details>
+<summary>Which tools do I need to install?</summary>
+
+Use Node.js 24.11 or later in the 24 series, pnpm 12 and stable Rust with Cargo. In your terminal, check that each command prints a version number:
+
+```bash
+node --version
+pnpm --version
+rustc --version
+cargo --version
+```
+
+You won't write C++, but the build uses your system's C++ tools to link the plugin together. Pick the line for your computer:
+
+- Linux x86-64: install `g++` or `clang++`, the static C++ runtime and libcurl on a glibc system. The editor needs X11 or XWayland.
+- macOS on Apple silicon or Intel: run `xcode-select --install` to install Apple's Command Line Tools.
+- Windows x64: install Visual Studio 2022 17.14 or newer, or its Build Tools, with “Desktop development with C++” and a Windows SDK.
+
+Build on the computer where you'll use the plugin. See the [platform requirements](https://soundor.dev/docs/vst3-runtime/) if you're unsure which tools to install.
+
+</details>
+
+Open your terminal in a folder where you keep projects. The first command creates a new `simple-gain` folder and installs its dependencies. The second moves you inside. The third checks your setup.
+
+```bash
+pnpm create soundor-app@0.23.0 simple-gain --yes --no-tests
+cd simple-gain
+pnpm run doctor
+```
+
+If `doctor` flags a missing tool, install it and run `pnpm run doctor` again. Once the checks pass, open the plugin:
+
+```bash
+pnpm dev
+```
+
+The first build can take a little while. If you see a slider instead of the knob from the preview, you're in the right place.
+
+<Figure caption="The first time you run pnpm dev, Soundor opens the starter's Gain Example. We'll replace this slider with a knob.">
+  ![Default VST3 editor with a horizontal gain slider and hints about which
+  files to edit](./starter.png)
+</Figure>
+
+Choose an input in the host settings. If you're unsure how loud it'll be, start with the volume low in the host's bottom bar. Press Play, then move the plugin's Gain slider from 0 to −6 dB. You should hear the sound get quieter.
+
+Once you hear it working, press Ctrl+C in the terminal to stop the host. Open `simple-gain` in your editor. You can ignore most of the files for now. Here's where to look:
+
+```text
+soundor.config.ts       What can the knob control?
+lib/src/processor.rs    How does that change the sound?
+src/app/app.tsx         What does the musician see?
+```
+
+### 2. Give the effect a knob
+
+Open `soundor.config.ts`. Find `gain` under `schema.parameters`. Its `min` and `max` set the ends of the dial, `step` sets the smallest change (0.1 dB), and `default: 0` tells Reset where to go. The starter already has the range we want, −60 to +12 dB.
+
+Change the plugin's name and give the knob a smaller window. I'll show small edits like this throughout the guide: remove lines marked `−`, add lines marked `+`, and keep the unmarked lines as they are.
+
+```ts title="soundor.config.ts (inside defineSoundorConfig)"
+plugin: {
+  id: 'com.example.simple-gain',
+  name: 'simple-gain', // [!code --]
+  name: 'Simple Gain', // [!code ++]
+},
+editor: { width: 336, height: 184 }, // [!code ++]
+```
+
+Rust reads this [parameter](https://soundor.dev/docs/parameters/) as `ctx.params.gain`. React uses `parameters.gain`. Keep the `gain` key the same so saved projects can find it again.
+
+Now look in `lib/src/processor.rs` for `*sample *= gain;`. That's the multiplication we tried with the dots on the graph. The `gain` on this line is the multiplier, not the number in dB. The starter converts the dial setting for you and eases into each new level to prevent clicks. We'll use that same gradual change for Mute.
+
+<details>
+<summary>Read the Rust code that smooths each change</summary>
+
+The DAW sends a small group of samples at a time, called a block, in a chunk of memory called a buffer. The sample rate tells us how quickly the samples play. At 48,000 samples per second, a block of 256 samples per channel lasts just over 5 milliseconds. Waiting for a file to load or a lock to open could make the audio drop out, so keep that work out of `process`.
+
+Here's the starter code with comments omitted. I'd read `linear` at the bottom first. That's the formula from the graph.
+
+```rust title="lib/src/processor.rs"
+use soundor::prelude::*;
+
+#[derive(Default)]
+pub struct PluginProcessor {
+    gain: f32,
+}
+
+impl Processor for PluginProcessor {
+    fn prepare(&mut self, ctx: &PrepareContext) {
+        self.gain = linear(ctx.params.gain);
+    }
+
+    fn process(&mut self, ctx: &mut ProcessContext) {
+        let target = linear(ctx.params.gain);
+        let frames = ctx.audio.frames();
+        let step = if frames == 0 {
+            0.0
+        } else {
+            (target - self.gain) / frames as f32
+        };
+        for channel in ctx.audio.channels() {
+            let mut gain = self.gain;
+            for sample in channel {
+                *sample *= gain;
+                gain += step;
+            }
+        }
+        self.gain = target;
+    }
+}
+
+fn linear(decibels: f32) -> f32 {
+    10.0_f32.powf(decibels / 20.0)
+}
+```
+
+`prepare` sets the starting level. When you turn the knob, `process` works out how far the multiplier needs to move. Instead of making the whole jump on one sample, it takes a small step on each sample. Both channels follow the same gradual change. That's called smoothing. The [Rust processor guide](https://soundor.dev/docs/rust-processor/) explains how to work with these buffers.
+
+</details>
+
+Back in your terminal, install the [Soundor knob and button](https://components.soundor.dev/docs/components/knob) and [icon library](https://icons.soundor.dev/). Run `pnpm gen` to refresh the types your editor uses for the config.
+
+```bash
+pnpm add -E @soundor/components@0.9.0 @soundor/icons@0.5.0
+pnpm gen
+```
+
+Replace the contents of `src/app/app.tsx` with the component below. Look for `parameter={gain}` on the knob. That one connection lets the new dial control the same sound as the old slider. Most of the other lines arrange the controls in the window.
+
+```tsx title="src/app/app.tsx"
+import { Button, Knob } from '@soundor/components';
+import { ThemeProvider } from '@soundor/components/theme';
+import { RotateCcw } from '@soundor/icons/lucide';
+import { Text, View, useParameter } from '@soundor/react';
+import { parameters } from 'soundor:parameters';
+
+const gain = parameters.gain;
+const ink = '#262b2e';
+
+export function App() {
+  const db = useParameter(gain);
+  return (
+    <ThemeProvider
+      theme={{ size: { knobLg: 144 }, color: { trackFill: '#386452' } }}
+    >
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 20,
+          backgroundColor: '#eaece4',
+        }}
+      >
+        <Knob parameter={gain} size="lg" showLabel={false} showValue={false} />
+        <View style={{ gap: 12, width: 124 }}>
+          <Text style={{ color: ink, fontSize: 17 }}>Simple Gain</Text>
+          <Text style={{ color: ink, fontSize: 26 }}>{db.toFixed(1)} dB</Text>
+          <Button
+            leading={<RotateCcw size={16} color={ink} />}
+            onPress={() => gain.set(gain.info.default)}
+          >
+            Reset
+          </Button>
+        </View>
+      </View>
+    </ThemeProvider>
+  );
+}
+```
+
+Save the file and run `pnpm dev` again. Turn the dial, then press Reset. The button calls `gain.set(gain.info.default)` to return to 0 dB.
+
+<Figure
+  maxWidth={448}
+  caption="The knob controls the same gain parameter as the starter's slider. Next we'll add a switch beneath Reset."
+>
+  ![Simple Gain's native editor with a large knob, a 0.0 dB readout and a Reset
+  button](./editor.png)
+</Figure>
+
+Now change Gain in the host settings. Watch the number beside the knob. It follows along because `useParameter(gain)` tells React when the value changes, even if you never touch the knob. The [React guide](https://soundor.dev/docs/react/) explains how this works.
+
+### 3. Add a Mute switch
+
+Imagine you've found just the right level for the guitar. You want to hear the mix without it for a moment, then bring it back exactly where it was. How could we do that without moving the knob?
+
+Remember the difference between 0 dB and silence? At 0 dB we multiply each sample by one. To make the guitar silent, we need to multiply by zero. The knob can keep its setting if we give the processor a separate on/off switch.
+
+Stop `pnpm dev` with Ctrl+C. In `soundor.config.ts`, put `mute` alongside `gain` inside `schema.parameters`. Look for the end of the gain settings:
+
+```ts title="soundor.config.ts · parameters"
+    step: 0.1,
+    unit: 'dB',
+  },
+  mute: { type: 'boolean', label: 'Mute', default: false }, // [!code ++]
+```
+
+Run `pnpm gen` so Rust and React both know about `mute`. A boolean has two possible values: `true` means muted and `false` means we hear the guitar.
+
+At the bottom of `lib/src/processor.rs`, give the conversion function a second input. When `muted` is true, the new function returns zero. Otherwise it uses the same formula as before.
+
+```rust title="lib/src/processor.rs"
+fn linear(decibels: f32) -> f32 { // [!code --:2]
+    10.0_f32.powf(decibels / 20.0)
+fn target_gain(decibels: f32, muted: bool) -> f32 { // [!code ++:6]
+    if muted {
+        0.0
+    } else {
+        10.0_f32.powf(decibels / 20.0)
+    }
+}
+```
+
+There are two places that still call `linear`. In `prepare`, replace the line that sets the starting level. This keeps the very first sample quiet if you reopen a project with Mute on.
+
+```rust title="lib/src/processor.rs · prepare"
+self.gain = linear(ctx.params.gain); // [!code --]
+self.gain = target_gain(ctx.params.gain, ctx.params.mute); // [!code ++]
+```
+
+In `process`, replace the line that sets `target`:
+
+```rust title="lib/src/processor.rs · process"
+let target = linear(ctx.params.gain); // [!code --]
+let target = target_gain(ctx.params.gain, ctx.params.mute); // [!code ++]
+```
+
+Leave the sample loop alone. It already knows how to move smoothly toward a target. Now that target can be silence.
+
+Finally, in `src/app/app.tsx`, add `Toggle` to the first import:
+
+```tsx title="src/app/app.tsx"
+import { Button, Knob } from '@soundor/components'; // [!code --]
+import { Button, Knob, Toggle } from '@soundor/components'; // [!code ++]
+```
+
+Place the [switch](https://components.soundor.dev/docs/components/toggle) just after `</Button>`, inside the same `View`:
+
+```tsx title="src/app/app.tsx · below Reset"
+    Reset
+  </Button>
+  // [!code ++]
+  <Toggle parameter={parameters.mute} variant="switch" />
+</View>
+```
+
+<Figure
+  maxWidth={448}
+  caption="The finished VST3 editor. Mute and Gain are independent, so you can adjust the knob even while the track is silent."
+>
+  ![Simple Gain with a Mute switch below the Reset button](./mute.png)
+</Figure>
+
+Run `pnpm dev` again and start playback. Turn on Mute in the plugin, then turn the knob down to about −12 dB. What do you expect to hear when you switch Mute off?
+
+The sound should come back quieter. If it does, you've just heard your first change to the Rust processor.
+
+### 4. Try it on a track
+
+For this part, you'll need a DAW that loads VST3 effects. Press Ctrl+C in the terminal, then run these commands one at a time to check the interface, test the audio math and build the plugin:
+
+```bash
+pnpm typecheck
+pnpm test:rust
+pnpm build
+```
+
+Look for `.soundor/dist/vst3/Simple Gain.vst3` inside the project. If you can't see `.soundor`, enable hidden files in your file manager. Close the DAW and copy the entire `Simple Gain.vst3` bundle to the folder for your system:
+
+| System  | Installation folder                   |
+| ------- | ------------------------------------- |
+| Linux   | `~/.vst3/`                            |
+| macOS   | `~/Library/Audio/Plug-Ins/VST3/`      |
+| Windows | `C:\Program Files\Common Files\VST3\` |
+
+Open your DAW, rescan plugins and search the effects list for Simple Gain. Insert it on a track. Any recording will do.
+
+Play a short passage on repeat. At 0 dB, toggle bypass, the DAW's switch for temporarily skipping an effect. You should hear no difference. Now set −6 dB and toggle bypass again. The guitar should come forward when you bypass the effect and fall back when you switch it on.
+
+Save and reopen the project. Did the knob come back at −6 dB? If so, try drawing a little dip in the Gain automation lane during the chorus. Close the plugin window and listen. You've just made the guitar leave room for the singer without touching the original recording.
+
+## If you get stuck
+
+If your plugin won't open, start with the first error in the terminal. The rest can be a consequence of that one problem.
+
+<details>
+<summary>The knob moves, but I can't hear anything.</summary>
+
+Check that Mute is off. Reset only resets the knob. In the development host, choose an input and press Play. In a DAW, bypass the plugin. If the track is still silent, check whether it's muted and whether there's a recording under the playhead.
+
+</details>
+
+<details>
+<summary>Why does the loudest part sound distorted?</summary>
+
+Try turning the gain back to 0 dB. If the distortion goes away, the boost may have pushed the loudest peaks beyond what the output can reproduce. That's called clipping. Lower the level going into the plugin before boosting it again.
+
+</details>
+
+<details>
+<summary>It works in Soundor. Why can't my DAW find it?</summary>
+
+Check that your DAW loads VST3 effects and scans the folder you used above. Make sure you copied the whole bundle, then run a fresh scan. If the plugin still doesn't appear, check the DAW's list of plugins that failed to load.
+
+</details>
+
+## Where to go from here
+
+Before you close the editor, try making one change that's yours. In `src/app/app.tsx`, find `Simple Gain` between the `<Text>` tags and give the effect a name. Save the file while `pnpm dev` is running and watch the new name appear. Try changing `trackFill` to your favorite color, too.
+
+When you're ready to change the sound, I'd start with a question: what would it sound like if you moved the knob up and down in time with the music? Try it by hand on a sustained guitar note. That pulsing effect is called tremolo.
+
+<GainTimeline mode="tremolo" />
+
+Save a copy of your working project. Then look up a simple tremolo DSP algorithm and try implementing it in `lib/src/processor.rs`. You already know where to start: the line that multiplies each sample. This time, let the multiplier rise and fall smoothly a few times a second. Keep the speed fixed at first. Once you can hear the pulse, try adding a knob for it.
+
+If there's another sound you'd rather make, follow that curiosity. Start with [Soundor's Basic example](https://soundor.dev/docs/examples/basic/) and explore the other projects under Examples in the docs.
+
+I hope this made building your first plugin feel a little less daunting. If you got the slider working today and want to leave the rest for tomorrow, that's a perfectly good place to stop.
+
+Good luck, and have fun making something you want to hear.

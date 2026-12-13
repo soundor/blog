@@ -128,7 +128,11 @@ export function blogPostingJsonLd(post: {
   image?: string;
   section: string;
   tags: readonly string[];
-  authors: readonly { name: string; url?: string }[];
+  authors: readonly {
+    name: string;
+    url?: string;
+    type?: 'Organization' | 'Person';
+  }[];
 }) {
   return {
     '@context': 'https://schema.org',
@@ -144,7 +148,7 @@ export function blogPostingJsonLd(post: {
     articleSection: post.section,
     keywords: post.tags.join(', ') || undefined,
     author: post.authors.map((author) => ({
-      '@type': 'Person',
+      '@type': author.type ?? 'Person',
       name: author.name,
       url: author.url,
     })),
