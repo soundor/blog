@@ -26,14 +26,14 @@ const robotsMeta = '<meta name="robots" content="noindex"/>';
 const tracker = '<script src="https://cloud.umami.is/script.js"></script>';
 
 /** A complete page with `body`, and `head` added to its metadata. */
-function page(body: string, head = robotsMeta): string {
-  return `<html><head><title>T</title><meta name="description" content="D"/><link rel="canonical" href="https://blog.soundor.dev/"/>${head}</head><body><h1>T</h1>${body}</body></html>`;
+function page(body: string, head = robotsMeta, path = '/'): string {
+  return `<html><head><title>T</title><meta name="description" content="D"/><link rel="canonical" href="https://blog.soundor.dev${path}"/>${head}</head><body><h1>T</h1>${body}</body></html>`;
 }
 
 const site = {
   'index.html': page('<a href="/a/#x">a</a><a href="#top" id="top">t</a>'),
   '404.html': page(''),
-  'a/index.html': page('<h2 id="x">X</h2>', ''),
+  'a/index.html': page('<h2 id="x">X</h2>', '', '/a/'),
   'sitemap.xml':
     '<urlset><url><loc>https://blog.soundor.dev/a/</loc></url></urlset>',
   'rss.xml': '<rss></rss>',
@@ -76,8 +76,24 @@ describe('checkSite', () => {
         'b/index.html: the article was not prerendered',
         'index.html: /a/#gone: no such anchor',
         'index.html: /nope/: no such page',
+        'sitemap.xml: https://blog.soundor.dev/a/: does not match the page canonical',
       ],
     );
+  });
+
+  it('rejects sitemap URLs that redirect or disagree with the canonical', async () => {
+    tree({
+      ...site,
+      'a/index.html': page('<h2 id="x">X</h2>', ''),
+      'sitemap.xml': site['sitemap.xml'].replace(
+        '</urlset>',
+        '<url><loc>https://blog.soundor.dev/a</loc></url></urlset>',
+      ),
+    });
+    assert.deepEqual(await checkSite(options()), [
+      'sitemap.xml: https://blog.soundor.dev/a/: does not match the page canonical',
+      'sitemap.xml: https://blog.soundor.dev/a: not a direct page URL',
+    ]);
   });
 
   it('keeps every article in search', async () => {
