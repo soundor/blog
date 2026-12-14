@@ -1,3 +1,5 @@
+import articleData from 'virtual:article-data';
+
 import type { Author } from './authors.ts';
 import { authors } from './authors.ts';
 import { collection } from './collection.ts';
@@ -32,6 +34,15 @@ function imageUrl(entry: Entry, file: string): string {
 
 type Entry = (typeof collection.entries)[number];
 
+/** What is derived from the article's text (src/lib/derived.ts). */
+function derivedOf(entry: Entry) {
+  const data = articleData[entry.slug];
+  if (data === undefined) {
+    throw new Error(`${entry.slug}: no derived data (plugins/article-data.ts)`);
+  }
+  return data;
+}
+
 function toPost(entry: Entry) {
   const { slug } = entry;
   return {
@@ -55,7 +66,7 @@ function toPost(entry: Entry) {
     featured: entry.featured,
     draft: entry.draft,
     placeholder: entry.placeholder,
-    readingTime: entry.readingTime,
+    ...derivedOf(entry),
     entry,
   };
 }
