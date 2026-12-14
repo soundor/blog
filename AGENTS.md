@@ -92,7 +92,7 @@ from the metadata. Slugs are lowercase words joined by hyphens, never one
 the site uses itself (`category`, `tag`, `404`…), and never change once
 published.
 
-Authors are real people, or the organization, added to
+Authors are real people, added to
 `src/lib/authors.ts` with their consent. Images are files in the article's
 folder, referenced with `./`, with alt text that says what they show; use
 `<Figure caption="…">![alt](./file.svg)</Figure>` for a captioned

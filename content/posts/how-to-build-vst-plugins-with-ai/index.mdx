@@ -1,0 +1,119 @@
+---
+title: 'How to Build a VST Plugin with AI'
+description: Try Simple Tremolo in your browser, copy one detailed prompt to build your own VST3 with Soundor, and learn what to look and listen for in the first version.
+date: 2026-12-14
+authors: [dmitrii-balakin]
+category: ai-development
+tags:
+  [
+    AI coding agents,
+    Soundor Skills,
+    VST3,
+    Audio plugin development,
+    Rust,
+    React,
+    DSP,
+  ]
+image: ./social.png
+---
+
+import videoThumbnail from './compressor-video.webp';
+
+Let a guitar chord ring out. While you can still hear it, turn the volume down and back up. Now try doing that four times a second. How long can you keep it steady?
+
+That's where we left off in [my beginner's guide to making a VST plugin](/how-to-make-a-vst-plugin/). We built a volume knob called Simple Gain. This time we'll let the plugin move the volume for us. That pulsing effect is called tremolo.
+
+We'll start with a working effect called Simple Tremolo. You can hear it right here, then give an AI coding agent one prompt to build your own version with [Soundor](https://soundor.dev/).
+
+## Try Simple Tremolo
+
+Start with your listening volume low. Press Play below the plugin and let the chords repeat. Watch the dot on the dial. When is the sound quietest?
+
+<SimpleTremolo />
+
+As the dot moves toward the center, the chord gets quieter. Turn Depth all the way down. The petals disappear into a circle, and the chord rings out evenly again.
+
+Bring Depth back up to 100 % and set Rate to 1 Hz. You should hear the volume dip once a second. Now switch from Sine to Square. The chord cuts in and out, but the dips still come a second apart. **Rate sets the speed. Waveform changes how we get from loud to quiet and back.**
+
+## What makes the sound pulse?
+
+A volume knob can stay wherever you leave it. For tremolo we need something to keep moving it. We use a low-frequency oscillator, or LFO. That's the repeating curve in the middle of the diagram below.
+
+Set Depth to 0 % and compare the waves at the top and bottom. Now slowly turn Depth up. Which parts of the bottom wave get smaller first?
+
+<TremoloExplainer />
+
+Where the curve dips, the plugin turns the sound down. At the top of each cycle, it leaves the sound alone. That's the same multiplication we used in Simple Gain, only now the number we multiply each sample by keeps changing.
+
+Try turning Mix down in the player. You're blending the original chords back in. At 0 % Mix you can turn Rate as far as you like and you won't hear a pulse. We've just found a useful test for the agent to run.
+
+## How to build a VST plugin with AI
+
+I built the version you heard above with Claude Code over several rounds. I've put what I learned into one prompt. For an effect this size, an agent can probably get you a playable version in one go. There's a good chance you'll still find something wrong with the controls or the sound.
+
+**Your plugin may look and sound quite different from mine.** The agent harness (the tool that runs the model), the model itself and the reasoning effort you select can all affect the result. Even two runs with the same setup can differ.
+
+You'll need a coding agent that can run commands and use Agent Skills, such as Claude Code, Codex or OpenCode. Follow [Soundor's installation guide](https://soundor.dev/docs/getting-started/#requirements) to set up Node.js, Rust, the WebAssembly target and your system's C++ build tools.
+
+Open a terminal in an empty project folder and install [Soundor Skills](https://skills.soundor.dev/). They give your agent instructions for creating, testing and debugging audio plugins with Soundor.
+
+```bash
+npx skills add soundor/skills
+```
+
+Choose your agent in the installer, then start it in the same folder and paste this prompt:
+
+<Prompt title="Build Simple Tremolo">
+
+Use Soundor and the Soundor Skills to build a mono and stereo tremolo effect called Simple Tremolo. Create the project here, check my setup with Soundor's doctor command and build both a VST3 and a browser preview. Give the preview a loop of sustained chords and a Play button so I can hear the effect right away.
+
+Give me three knobs and a waveform selector. Rate should run from 0.1 to 12 Hz on a logarithmic scale, starting at 4 Hz. Depth and Mix should each range from 0 to 100 %, starting at 75 % and 100 % respectively. Offer Sine, Triangle and Square, with Sine selected by default. Make all four controls automatable and save their values with the DAW session.
+
+Write the audio processing in Rust. Apply the same volume curve to both channels. At full Depth and Mix, each cycle should dip from the original level to silence and back. At zero Depth or zero Mix, the sound should pass through unchanged. Smooth knob changes, crossfade between waveforms and soften Square's edges just enough to avoid clicks.
+
+When I rewind to the start of the song, the tremolo should start a new cycle from the beginning every time, at full volume. If I jump elsewhere, align the pulse with the song position when the host provides it. Turning Rate during playback should change the speed without a sudden jump in volume.
+
+Build a compact 640 × 360 editor with React, Soundor Components and Soundor Icons. Use a warm dark background and orange accents. Put the controls and a Reset button on the right. Keep labels and values easy to read and make every control usable from the keyboard.
+
+On the left, draw a stationary flower-shaped dial. Each petal represents one cycle, with four petals at 4 Hz. Round the rate up to the next whole number for fractional rates. Update the shape as I change the controls. Move a dot along the outline using the audio processor's actual position. The farther out the dot is, the louder the sound. Hide it during silence.
+
+Write and run tests. Measure the output at 44.1, 48 and 96 kHz: check for four dips per second at 4 Hz, unchanged audio at zero Depth or Mix, and consistent timing after rewinding. Test the controls and session restore in a VST3 host. Run the browser preview, take a screenshot and inspect it for clipped or overlapping labels.
+
+Fix any problems you find. Tell me which checks passed, what you couldn't verify, how to open the preview and where to find the built VST3.
+
+</Prompt>
+
+An agent makes this much easier than writing every line yourself, but that doesn't mean your work is done once you paste the prompt. Treat the first build as a draft. Listen to it, try every control and tell the agent what sounds or looks wrong. It will probably take a few rounds to get it right.
+
+Mine took more than a few. Even after the version above passed all its tests, it clicked on sustained chords in the browser. I told the agent what I heard, and it tracked the click down and fixed it.
+
+## Try it on a track
+
+Open the browser preview your agent built. Try the same experiment you did here. Turn Depth down to zero, then back up. Can you hear the pulse come back? Can you tell where the volume dips just by watching the dial?
+
+Once you're happy with the sound, try it on a recording of your own. Close your digital audio workstation (DAW) and copy the whole `Simple Tremolo.vst3` bundle into the folder for your system. My build put it in `.soundor/dist/vst3/`.
+
+| System  | Installation folder                   |
+| ------- | ------------------------------------- |
+| Linux   | `~/.vst3/`                            |
+| macOS   | `~/Library/Audio/Plug-Ins/VST3/`      |
+| Windows | `C:\Program Files\Common Files\VST3\` |
+
+Reopen your DAW, rescan plugins and put Simple Tremolo on a guitar track. Pick a chord that rings out for a few seconds. Set Rate to 1 Hz and play the passage twice from the same spot. Does the first dip land in the same place both times?
+
+## Where to go from here
+
+Go back to that guitar chord and try tapping your foot along with the pulse. At 120 beats per minute, a beat lasts half a second. What would you set Rate to for one dip per beat?
+
+Try 2 Hz. Now change the tempo of the song. The tremolo keeps going at the same speed. If you'd like it to follow the music, there's your next change to ask the agent for.
+
+I tested my build in Soundor's VST3 host on Linux. If you'd like to compare your version with the one in the preview, here's the [full Simple Tremolo project](https://github.com/soundor/blog/tree/main/examples/simple-tremolo).
+
+If you're curious about another way to control volume, here's a video on building a compressor with Soundor.
+
+<VideoCard
+  href="https://youtu.be/X52cY6dAs_w"
+  title="How to Build Your Own VST Plugins with AI"
+  thumbnail={videoThumbnail}
+  site="YouTube"
+/>

@@ -27,3 +27,5 @@ examples/*/.soundor/
 # The examples' web builds: pnpm build:examples.
 public/examples/
 examples/*/lib/target/
+examples/*/test-results/
+examples/*/playwright-report/

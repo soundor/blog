@@ -1,12 +1,9 @@
-import { soundor } from '../site.ts';
-
 /**
  * The blog's authors. An article names its authors by these IDs
  * (`authors: [placeholder]`), which the content schema checks.
  *
- * Only real people (or the organization) belong here, added with their
- * consent. `placeholder` exists for the Lorem ipsum fixtures and goes with
- * them.
+ * Only real people belong here, added with their consent. `placeholder`
+ * exists for the Lorem ipsum fixtures and goes with them.
  */
 export interface Author {
   readonly type?: 'Person' | 'Organization';
@@ -19,7 +16,6 @@ export interface Author {
 
 export const authors = {
   'dmitrii-balakin': { name: 'Dmitrii Balakin', type: 'Person' },
-  soundor: { name: 'Soundor', type: 'Organization', url: soundor },
   placeholder: {
     name: 'Placeholder Author',
     title: 'Lorem ipsum fixture',
