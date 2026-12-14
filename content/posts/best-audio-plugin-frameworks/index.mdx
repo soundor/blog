@@ -1,0 +1,122 @@
+---
+title: 'Best Audio Plugin Frameworks in 2027: JUCE and Its Alternatives'
+description: Compare JUCE, iPlug2, DPF, nice-plug, Soundor and the raw SDKs by plugin formats, language, licensing and UI, and find the one that fits your plugin.
+date: 2026-12-14
+authors: [dmitrii-balakin]
+category: audio-development
+featured: true
+tags:
+  [Audio plugin frameworks, JUCE, iPlug2, VST3, CLAP, Rust, React, Licensing]
+---
+
+Picture a delay plugin you'd like to make and share with three friends. The first mixes in Ableton Live on Windows and needs a VST3. The second records in Logic Pro, which only loads Audio Units (AU). The third works in Pro Tools, which only loads AAX plugins. Could one project reach all three?
+
+You could write three plugins from scratch, one for each format's SDK. The delay would sound the same in all three, but you'd write the code that talks to each DAW three times, and fix every bug three times too.
+
+Or you could use a framework. You write the plugin once, and the framework builds it for every format it supports. It handles the conversation with each DAW, so you can focus on what your plugin does. It also decides which language you write in and how you can license the result.
+
+**There's no best framework for every plugin.** So instead of a ranking, here's what each one is good at, and when I'd pick something else.
+
+<Callout title="Who wrote this">
+  I work on [Soundor](https://soundor.dev/), one of the frameworks below. I've
+  linked each project's own documentation, listed Soundor's limits next to
+  everyone else's, and recommended other frameworks where they fit better. I
+  checked everything in December 2026. Frameworks move quickly, so check the
+  links before you commit.
+</Callout>
+
+## What to compare
+
+Before you look at features, answer three questions:
+
+- **Which formats do you need?** VST3 reaches most DAWs. Logic Pro needs AU, Pro Tools needs AAX, and many Linux users prefer LV2 or CLAP.
+- **Which language does your team know?** C++ is the traditional choice. Rust is growing fast, and some frameworks let you write the interface in TypeScript.
+- **How will you license your plugin?** The framework's license can decide whether you can keep your own code closed.
+
+Licenses come in a few kinds, and you'll meet all of them below:
+
+- **Permissive** (MIT, ISC, zlib). You can use the code in a closed-source plugin and sell it. You just keep the copyright notice.
+- **Copyleft** (GPLv3, AGPLv3). You can sell your plugin too, but you have to publish its source code under the same license. That means anyone can build it, use it, or even sell their own copy under another name, as long as they share their source code too.
+- **Dual** (open source or commercial). You choose: follow the copyleft terms, or buy a commercial license to keep your code closed.
+
+A framework's own license and the licenses of the plugin SDKs it uses are separate questions, so check both.
+
+**Be careful: a license can change from one version to the next.** The [VST3 SDK](https://github.com/steinbergmedia/vst3sdk) is a good example. Until version 3.8, you had to choose between GPLv3 and Steinberg's proprietary license, which needed an agreement signed by Steinberg before you could publish a closed-source plugin. Since 3.8, released in October 2025, it's MIT-licensed. Older versions keep their old terms, and older tutorials still describe them. Check the current license of everything you depend on before you start a project. Finding out after you've shipped can cost you a lot of money.
+
+## Audio plugin frameworks at a glance
+
+“Third-party” means support comes from a separate project, not the framework itself.
+
+| Framework or SDK                                      | Language             | License              | Plugin formats                                  |
+| ----------------------------------------------------- | -------------------- | -------------------- | ----------------------------------------------- |
+| [JUCE](https://juce.com/)                             | C++                  | AGPLv3 or commercial | VST, VST3, AU, AUv3, AAX, LV2; CLAP third-party |
+| [iPlug2](https://github.com/iPlug2/iPlug2)            | C++                  | zlib-like            | CLAP, VST2, VST3, AUv2, AUv3, AAX, WAM          |
+| [DPF](https://github.com/DISTRHO/DPF)                 | C++                  | ISC                  | LADSPA, DSSI, LV2, VST2, VST3, CLAP             |
+| [nice-plug](https://codeberg.org/RustAudio/nice-plug) | Rust                 | ISC                  | VST3, CLAP; standalone with JACK                |
+| [Soundor](https://soundor.dev/)                       | Rust audio, React UI | MIT                  | VST3, plus the same plugin in the browser       |
+| [VST3 SDK](https://github.com/steinbergmedia/vst3sdk) | C++                  | MIT since 3.8        | VST3                                            |
+| [CLAP SDK](https://github.com/free-audio/clap)        | C                    | MIT                  | CLAP                                            |
+
+## JUCE: the broad, mature choice
+
+[JUCE](https://juce.com/) builds VST, VST3, AU, AUv3, AAX and LV2 plugins for desktop and mobile. It also comes with DSP building blocks, its own UI toolkit and years of tutorials. If you need to ship in every major DAW, including on an iPad, it's the safest pick.
+
+There are two things to check first. JUCE is available under AGPLv3 or a [commercial license](https://juce.com/legal/juce-8-licence/), so read the terms before you sell a closed-source plugin. And CLAP comes from [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions), which describes itself as unofficial and not supported by the JUCE team.
+
+## iPlug2 and DPF: permissive C++
+
+[iPlug2](https://github.com/iPlug2/iPlug2) covers almost as many formats as JUCE, CLAP included, under a liberal zlib-like license. It can also build Web Audio Modules, so your plugin can run in a browser. If you want C++ without JUCE's licensing, start here.
+
+[DPF](https://github.com/DISTRHO/DPF) is smaller and has its roots in Linux audio. It builds LV2, VST3 and CLAP plugins, along with older formats like LADSPA and DSSI. Making LV2 plugins for Linux users? DPF is a natural fit. Its [licensing notes](https://github.com/DISTRHO/DPF/blob/main/LICENSING.md) explain the extra terms each format brings.
+
+## nice-plug: Rust from end to end
+
+Rust gives you C++-level speed with the compiler checking much of your memory handling. More and more plugin developers are choosing it.
+
+If you want to write everything in Rust, [nice-plug](https://codeberg.org/RustAudio/nice-plug) is where I'd start. It builds VST3 and CLAP plugins and standalone apps, and gives you a declarative parameter system with built-in smoothing. It also offers optional sample-accurate automation and CLAP's polyphonic modulation. For the interface, it has adapters for egui and Iced. It's ISC-licensed.
+
+It began as a fork of [NIH-plug](https://github.com/robbert-vdh/nih-plug), which is now in maintenance mode. Older tutorials still point to NIH-plug, so look for nice-plug when you start a new project. Its README calls the project experimental and notes it's tested on Linux and Windows, with limited testing on macOS.
+
+## Soundor: Rust audio, React interface
+
+[Soundor](https://soundor.dev/) takes the best of two worlds. React and TypeScript are, I think, one of the best ways to build interfaces right now. Rust is one of the best languages for code that has to be both fast and safe, which is exactly what audio processing needs. So you write the audio in Rust and the interface in React.
+
+One project builds a VST3 for Linux, macOS and Windows, and a browser version that uses the same interface and the same Rust code, compiled to WebAssembly. That's how the players in [my beginner's guide](/how-to-make-a-vst-plugin/) run right in the article.
+
+**Soundor's core doesn't depend on any plugin format.** Your project declares its parameters once, in `soundor.config.ts`, and each runtime implements the same contract. In the VST3 runtime, Soundor's own engine runs the interface: Hermes for JavaScript, Yoga for layout and Skia for drawing, with no web view inside the plugin. Input, accessibility and rendering all live in that engine. The VST3 part is a thin adapter on top of it. Another format means another adapter on the same engine, not a rewrite. You can even [build your own runtime](https://soundor.dev/docs/contribute/build-runtime/) with `@soundor/runtime-sdk`, whether for a rare plugin format or a standalone app.
+
+There's no full browser inside the plugin, but the engine implements a subset of the web platform: `fetch`, timers, `requestAnimationFrame`, `URL`, `TextEncoder`, `AbortController` and more. Libraries that stick to those run unchanged. Only code that needs `window` or `document` won't. For custom graphics, you get a canvas with a 2D context and WebGL 2. [Three.js](https://threejs.org/) runs on it unmodified, so you can draw a 3D visualizer in a VST3 just as you would on a web page. WebGL needs a GPU, though, so give the plugin a fallback for machines without one.
+
+So why only VST3 today? I decided to get one format solid before adding more. Once VST3 is stable, I'll start adding more formats.
+
+Soundor aims to cover the whole workflow, from creating a project to shipping it, so you don't have to put that infrastructure together yourself:
+
+- **APIs for common jobs.** [Presets](https://soundor.dev/docs/api/presets/) come with factory and user presets. [Undo and redo](https://soundor.dev/docs/api/history/) cover parameter and state changes. [Schema migrations](https://soundor.dev/docs/schema-versions/) let a new release open projects and presets saved by an older one.
+- **From setup to build.** `create-soundor-app` starts a project, `soundor doctor` checks your setup, `soundor dev` opens the plugin with live reload, and `soundor build` produces the VST3 and the web version. You don't compile any C++ or write CMake for your plugin.
+- **Testing.** You can test the Rust audio code numerically, test the interface with Vitest and Testing Library, and drive the built VST3 in Soundor's VST3 host: click controls, check parameters and take screenshots.
+- **AI development.** [Soundor Skills](https://skills.soundor.dev/) teach coding agents like Claude Code and Codex to build, test and debug plugins. Because an agent can run those same tests and look at the screenshots, it can check its own work. I showed what that looks like in [how to build a VST plugin with AI](/how-to-build-vst-plugins-with-ai/).
+
+**The trade-off for now is reach.** Today Soundor builds VST3 only: no AU, AAX, CLAP, LV2 or standalone app. You build each plugin on the system you're targeting. It's also pre-1.0, so a minor release can change its APIs.
+
+Soundor is under active development, and feedback shapes what comes next. If you'd like to support it, [try the getting started guide](https://soundor.dev/docs/getting-started/), build something small and let me know how it went. Bug reports and ideas are welcome in [GitHub issues](https://github.com/soundor/soundor/issues). If you'd like to follow along, star the [repository](https://github.com/soundor/soundor).
+
+## Raw SDKs
+
+You can also skip the framework and use the [VST3](https://github.com/steinbergmedia/vst3sdk) or [CLAP](https://github.com/free-audio/clap) SDK directly. Both are MIT-licensed. You get full control over a single format.
+
+The VST3 SDK is written in C++, and CLAP is a C API. You can reach them from other languages, like Rust, through bindings, but you'll have to rework your build pipeline a lot to get there. Either way, you write the interface and state handling yourself, and start over for every other format.
+
+## Which audio plugin framework should you choose?
+
+| If you need…                                                         | Start with |
+| -------------------------------------------------------------------- | ---------- |
+| VST3, AU and AAX, maybe iOS                                          | JUCE       |
+| Many formats under a permissive C++ license                          | iPlug2     |
+| LV2 and CLAP for Linux users                                         | DPF        |
+| Rust for everything, with VST3 and CLAP                              | nice-plug  |
+| A React interface, a browser version and tooling from setup to build | Soundor    |
+| One format and full control                                          | A raw SDK  |
+
+Back to those three friends. If you need Logic and Pro Tools today, JUCE or iPlug2 will get you there. If you'd rather write TypeScript than C++, want tests and an AI agent to check your work, and want people to try your effect in a browser before they download it, give Soundor a look.
+
+Never built a plugin before? Start with [my beginner's guide](/how-to-make-a-vst-plugin/). If you'd like a coding agent to help, read [how to build a VST plugin with AI](/how-to-build-vst-plugins-with-ai/).
