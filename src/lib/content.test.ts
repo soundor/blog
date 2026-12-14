@@ -48,21 +48,18 @@ describe('the article schema', () => {
     }
   });
 
-  it('derives the slug and reading time, and checks dates and tags', () => {
+  it('derives the slug and draft status, and checks dates and tags', () => {
     const schema = postSchema({
-      path: '/repo/content/posts/lorem-ipsum/index.mdx',
-      source: `---\n---\n${'word '.repeat(660)}`,
+      path: 'content/posts/lorem-ipsum/index.mdx',
     });
     const data = schema.parse({ ...frontmatter, tags: ['DSP', 'Filters'] });
     assert.equal(data.slug, 'lorem-ipsum');
     assert.equal(data.draft, false);
     const draft = postSchema({
       path: '/repo/content/drafts/lorem-ipsum/index.mdx',
-      source: '',
     }).parse(frontmatter);
     assert.equal(draft.draft, true);
     assert.equal(draft.slug, 'lorem-ipsum');
-    assert.equal(data.readingTime, 3);
     assert.equal(
       schema.safeParse({ ...frontmatter, updated: '2026-01-01' }).success,
       false,

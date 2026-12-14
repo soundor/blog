@@ -8,7 +8,9 @@ import remarkMath from 'remark-math';
 import { defineConfig } from 'vite';
 
 import { analytics } from './plugins/analytics.ts';
+import { articleData } from './plugins/article-data.ts';
 import { listPosts } from './scripts/posts.ts';
+import { derived } from './src/lib/derived.ts';
 
 // blog.soundor.dev: Fumadocs on TanStack Start, prerendered to a static site
 // in dist/client. Every page is listed here or reached from one by its links,
@@ -28,6 +30,7 @@ const pages = [
 export default defineConfig({
   plugins: [
     analytics(),
+    articleData(derived),
     fumadocsMdx({
       globalOptions: {
         mdxOptions: {

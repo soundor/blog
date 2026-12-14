@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { authorIds } from './authors.ts';
 import { categoryIds } from './categories.ts';
-import { readingMinutes } from './reading-time.ts';
 import { slugPattern, tagSlug } from './slug.ts';
 
 export { tagSlug };
@@ -76,13 +75,14 @@ export const frontmatterSchema = z.strictObject({
 export type Frontmatter = z.output<typeof frontmatterSchema>;
 
 /**
- * The slug of the article at `path` (absolute, or relative to
+ * The slug of the article at `path` (from the project root, like
+ * `content/posts/<slug>/index.mdx`, absolute, or relative to
  * `content/posts`), or an error.
  */
 export function slugOf(path: string): string {
   const relative = path
     .replaceAll('\\', '/')
-    .replace(/^.*\/content\/(?:posts|drafts)\//, '');
+    .replace(/^(?:.*\/)?content\/(?:posts|drafts)\//, '');
   const match = /^([^/]+)\/index\.mdx$/.exec(relative);
   if (!match?.[1]) {
     throw new Error(
@@ -104,10 +104,12 @@ export function slugOf(path: string): string {
 /**
  * The schema Fumadocs MDX checks each article against, at build time and in
  * `pnpm dev`. It adds what is derived from the file rather than written in
- * it: the slug, from the folder; whether it is a draft, from the folder it
- * is in; and the reading time, from the text.
+ * it: the slug, from the folder; and whether it is a draft, from the folder
+ * it is in. Fumadocs MDX gives it only the file's path, from the project
+ * root; the reading time is counted from the text by
+ * plugins/reading-time.ts.
  */
-export function postSchema({ path, source }: { path: string; source: string }) {
+export function postSchema({ path }: { path: string }) {
   return frontmatterSchema
     .superRefine((data, context) => {
       if (data.updated && data.updated < data.date) {
@@ -138,7 +140,6 @@ export function postSchema({ path, source }: { path: string; source: string }) {
       slug: slugOf(path),
       /** In content/drafts: served by `pnpm dev` only, never built. */
       draft: /(?:^|\/)content\/drafts\//.test(path.replaceAll('\\', '/')),
-      readingTime: readingMinutes(source),
     }));
 }
 
