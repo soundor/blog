@@ -1,9 +1,8 @@
 /**
  * The blog's authors. An article names its authors by these IDs
- * (`authors: [placeholder]`), which the content schema checks.
+ * (`authors: [dmitrii-balakin]`), which the content schema checks.
  *
- * Only real people belong here, added with their consent. `placeholder`
- * exists for the Lorem ipsum fixtures and goes with them.
+ * Only real people belong here, added with their consent.
  */
 export interface Author {
   readonly type?: 'Person' | 'Organization';
@@ -16,10 +15,6 @@ export interface Author {
 
 export const authors = {
   'dmitrii-balakin': { name: 'Dmitrii Balakin', type: 'Person' },
-  placeholder: {
-    name: 'Placeholder Author',
-    title: 'Lorem ipsum fixture',
-  },
 } as const satisfies Record<string, Author>;
 
 export type AuthorId = keyof typeof authors;

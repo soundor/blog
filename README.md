@@ -11,8 +11,8 @@ modern audio engineering, from the [Soundor](https://soundor.dev) project.
 [![Verify](https://github.com/soundor/blog/actions/workflows/verify.yml/badge.svg)](https://github.com/soundor/blog/actions/workflows/verify.yml)
 
 > [!NOTE]
-> The blog has not launched: the site is a preview whose articles are Lorem
-> ipsum placeholders, and search engines are asked not to index it.
+> The blog has not launched: the site is a preview, and search engines are
+> asked not to index it.
 
 ## Features
 
