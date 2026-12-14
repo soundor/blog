@@ -15,7 +15,6 @@ export interface Listed {
   readonly tags: readonly string[];
   readonly featured: boolean;
   readonly draft: boolean;
-  readonly placeholder: boolean;
 }
 
 /** Articles newest first, then by title. */
@@ -25,9 +24,9 @@ export function newestFirst<T extends Listed>(posts: readonly T[]): T[] {
   );
 }
 
-/** Articles that are real content: no placeholder fixtures, no drafts. */
+/** Articles that are published: no drafts. */
 export function editorial<T extends Listed>(posts: readonly T[]): T[] {
-  return posts.filter((post) => !post.placeholder && !post.draft);
+  return posts.filter((post) => !post.draft);
 }
 
 /** The article the home page leads with: the newest featured one, else the newest. */

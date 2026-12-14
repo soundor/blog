@@ -65,11 +65,6 @@ export const frontmatterSchema = z.strictObject({
   image: rasterFile.optional(),
   /** Shown first on the home page: the newest featured article. */
   featured: z.boolean().default(false),
-  /**
-   * Lorem ipsum fixture content: always `noindex`, never in the sitemap, the
-   * feed or structured data, and the site cannot launch while one exists.
-   */
-  placeholder: z.boolean().default(false),
 });
 
 export type Frontmatter = z.output<typeof frontmatterSchema>;

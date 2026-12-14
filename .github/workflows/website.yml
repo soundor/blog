@@ -24,9 +24,8 @@ jobs:
     permissions:
       contents: read
     env:
-      # The organization's Actions variable. The build puts Umami's tracker
-      # in the pages only after launch (`launched` in src/site.ts); before
-      # it, preview visits are not counted and the ID may be missing.
+      # The organization's Actions variable: Umami's website ID, which the
+      # build puts in every page.
       UMAMI_WEBSITE_ID: ${{ vars.UMAMI_WEBSITE_ID }}
     steps:
       - name: Checkout code
@@ -37,20 +36,13 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      # After launch, a deploy without analytics stops here: the check
-      # below then requires the tracker in every page.
+      # A deploy without analytics stops here; the site check then
+      # requires the tracker in every page (REQUIRE_ANALYTICS).
       - name: Check the analytics configuration
-        id: analytics
         run: |
-          if grep -q '^export const launched = true;' src/site.ts; then
-            if [ -z "$UMAMI_WEBSITE_ID" ]; then
-              echo "::error title=UMAMI_WEBSITE_ID is missing::The organization's Actions variable UMAMI_WEBSITE_ID is not set, or not visible to this repository (Organization settings → Secrets and variables → Actions → Variables). The launched site is not deployed without it."
-              exit 1
-            fi
-            echo "require=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Pre-launch: the site is built without analytics."
-            echo "require=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$UMAMI_WEBSITE_ID" ]; then
+            echo "::error title=UMAMI_WEBSITE_ID is missing::The organization's Actions variable UMAMI_WEBSITE_ID is not set, or not visible to this repository (Organization settings → Secrets and variables → Actions → Variables). The site is not deployed without it."
+            exit 1
           fi
 
       # The players the articles embed (public/examples/, not committed):
@@ -64,7 +56,7 @@ jobs:
       - name: Build the site
         run: pnpm build
         env:
-          REQUIRE_ANALYTICS: ${{ steps.analytics.outputs.require }}
+          REQUIRE_ANALYTICS: 'true'
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

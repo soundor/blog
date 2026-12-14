@@ -5,13 +5,10 @@
  *
  * - every page was written whole, has one <h1>, a title, a description and
  *   a canonical URL, and every internal link and #anchor resolves;
- * - every published article was prerendered, and no draft was;
- * - before launch, every page is `noindex`, the sitemap is empty, robots.txt
- *   names no sitemap and no page carries the analytics tracker;
- * - placeholder articles are `noindex` and absent from the sitemap, the feed
- *   and structured data, and the site cannot launch while one exists;
- * - with REQUIRE_ANALYTICS=true (the deploy after launch), every page
- *   carries Umami's tracker;
+ * - every published article was prerendered, is indexable and is in the
+ *   sitemap, robots.txt names the sitemap, and no draft was prerendered;
+ * - with REQUIRE_ANALYTICS=true (the deploy), every page carries Umami's
+ *   tracker;
  * - every example in examples/ was built (pnpm build:examples) into
  *   examples/<name>/, a player the articles embed rather than a page: it is
  *   always `noindex` and skips the page checks above.
@@ -20,13 +17,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { glob } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { launched } from '../src/site.ts';
 import { listPosts, type PostFile } from './posts.ts';
 
 export interface SiteOptions {
   readonly root: string;
   readonly posts: readonly PostFile[];
-  readonly launched: boolean;
   readonly requireAnalytics: boolean;
   /** The examples' names: the folders in examples/. */
   readonly examples: readonly string[];
@@ -80,12 +75,6 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
     ] as const) {
       if (!pattern.test(html)) problems.add(`${page}: no ${name}`);
     }
-    if (!options.launched && !noindex.test(html)) {
-      problems.add(`${page}: indexable before launch`);
-    }
-    if (!options.launched && tracker.test(html)) {
-      problems.add(`${page}: has the analytics tracker before launch`);
-    }
     if (options.requireAnalytics && !tracker.test(html)) {
       problems.add(`${page}: no analytics tracker`);
     }
@@ -113,13 +102,8 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
   if (!sitemap.includes('<urlset')) problems.add('sitemap.xml: missing');
   if (!feed.includes('<rss')) problems.add('rss.xml: missing');
   if (!robots.includes('User-agent')) problems.add('robots.txt: missing');
-  if (!options.launched) {
-    if (sitemap.includes('<url>')) {
-      problems.add('sitemap.xml: lists pages before launch');
-    }
-    if (robots.includes('Sitemap:')) {
-      problems.add('robots.txt: names the sitemap before launch');
-    }
+  if (!robots.includes('Sitemap:')) {
+    problems.add('robots.txt: names no sitemap');
   }
 
   for (const post of options.posts) {
@@ -133,22 +117,11 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
       problems.add(`${page}: the article was not prerendered`);
       continue;
     }
-    if (!post.placeholder) continue;
-    if (options.launched) {
-      problems.add(
-        `content/posts/${post.slug}: a placeholder article, and the site has launched`,
-      );
+    if (noindex.test(readFileSync(join(root, page), 'utf8'))) {
+      problems.add(`${page}: the article is noindex`);
     }
-    const html = readFileSync(join(root, page), 'utf8');
-    if (!noindex.test(html)) problems.add(`${page}: placeholder is indexable`);
-    if (html.includes('application/ld+json')) {
-      problems.add(`${page}: placeholder has structured data`);
-    }
-    if (sitemap.includes(`/${post.slug}/<`)) {
-      problems.add(`sitemap.xml: lists placeholder ${post.slug}`);
-    }
-    if (feed.includes(`/${post.slug}/<`)) {
-      problems.add(`rss.xml: lists placeholder ${post.slug}`);
+    if (!sitemap.includes(`/${post.slug}/<`)) {
+      problems.add(`sitemap.xml: does not list ${post.slug}`);
     }
   }
   for (const example of options.examples) {
@@ -166,7 +139,6 @@ if (import.meta.main) {
   const problems = await checkSite({
     root: new URL('../dist/client/', import.meta.url).pathname,
     posts: listPosts(),
-    launched,
     requireAnalytics: process.env.REQUIRE_ANALYTICS === 'true',
     examples: readdirSync(new URL('../examples/', import.meta.url), {
       withFileTypes: true,
@@ -180,6 +152,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    `The built site is complete: links and anchors resolve, and indexing matches the launch state (${launched ? 'launched' : 'pre-launch'}).`,
+    'The built site is complete: links and anchors resolve, and every article is indexable and in the sitemap.',
   );
 }

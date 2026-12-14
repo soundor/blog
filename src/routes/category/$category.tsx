@@ -28,7 +28,7 @@ export const Route = createFileRoute('/category/$category')({
       title: categories[category].title,
       description: categories[category].description,
       path,
-      // A category of placeholders, or of nothing, is no page to find.
+      // A category of drafts, or of nothing, is no page to find.
       noindex: !real,
       jsonLd: real
         ? [

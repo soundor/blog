@@ -3,14 +3,12 @@ import { createFileRoute } from '@tanstack/react-router';
 import { sitemap, type SitemapEntry } from '../lib/feeds';
 import { editorial, usedCategories } from '../lib/library';
 import { posts } from '../lib/posts';
-import { launched } from '../site';
 
 /**
- * The pages search engines may index: none before launch; after it, the home
- * page, every real article and the categories that have one. Prerendered.
+ * The pages search engines may index: the home page, every published article
+ * and the categories that have one. Prerendered.
  */
 export function entries(): SitemapEntry[] {
-  if (!launched) return [];
   const real = editorial(posts);
   return [
     { path: '/', lastModified: real[0]?.date },

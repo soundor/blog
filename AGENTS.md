@@ -15,7 +15,7 @@ No workspace, no published package, no server, no CMS.
   with its images. The folder name is the URL: `/<slug>/`.
 - `content/drafts/<slug>/index.mdx`: drafts, same format; `pnpm dev` shows
   them, a build never compiles them.
-- `src/site.ts`: the site's name, URL and launch state (`launched`).
+- `src/site.ts`: the site's name and URL.
 - `src/lib/`: the content schema (`schema.ts`), authors (`authors.ts`),
   categories (`categories.ts`), what is derived from the articles
   (`library.ts`, `posts.ts`), metadata (`seo.ts`), feed and sitemap
@@ -84,7 +84,6 @@ Frontmatter, checked by `src/lib/schema.ts` at build and in `pnpm dev`:
 | `cover`       | no       | `{ src: ./cover.webp, alt: … }`, an image beside the article, 16:9. |
 | `image`       | no       | The social card (PNG/JPEG/WebP, 1200×630); default: a raster cover. |
 | `featured`    | no       | The newest featured article leads the home page.                    |
-| `placeholder` | no       | Marks a Lorem ipsum fixture (see below).                            |
 
 The slug, draft status and reading time are derived: never write them in
 frontmatter. Order, categories, tags, neighbours and related articles come
@@ -101,43 +100,23 @@ Soundor web runtime) go in their own files, registered in
 `src/components/mdx.tsx`, and must keep the article readable without
 JavaScript.
 
-## Drafts and placeholders
+## Drafts and editorial content
 
 - A draft lives in `content/drafts/`. Publishing it is moving its folder
   to `content/posts/` and setting `date`.
-- The `placeholder-*` articles are Lorem ipsum fixtures for testing the
-  layout. They have `placeholder: true`: always `noindex`, never in the
-  sitemap, feed or structured data. Delete each folder when real articles
-  replace it; the build refuses to launch while any remains.
 - Never write or publish editorial content (articles, tutorials,
   announcements, technical claims, author bios) unless the user provides or
-  explicitly asks for it, and never present a placeholder or unverified
-  content as a real article. Technical statements in an article must be
+  explicitly asks for it, and never present unverified content as a real
+  article. Technical statements in an article must be
   checked against their sources (Soundor's repositories at `main`, the
   standards and references they cite).
 
-## Launching
-
-`launched` in `src/site.ts` is `false` until the blog opens. Before launch
-every page is `noindex`, the sitemap is empty, robots.txt names no sitemap,
-and no page carries analytics; `scripts/check-site.ts` enforces it. To
-launch, in one pull request a maintainer approves:
-
-1. Delete every `content/posts/placeholder-*` folder and the drafts that are
-   fixtures, and remove `placeholder` from `src/lib/authors.ts`.
-2. Have at least one real article in `content/posts/`.
-3. Set `launched = true`. The build then fails while a placeholder remains.
-4. After the deploy, check `https://blog.soundor.dev/sitemap.xml`,
-   `/robots.txt`, a page's `<meta name="robots">` (gone) and Umami's
-   dashboard, then submit the sitemap in Google Search Console and Bing
-   Webmaster Tools.
-
 ## Analytics
 
-Umami's tracker is in the pages only in a production build after launch,
-with `UMAMI_WEBSITE_ID`, the organization's Actions variable (never
-hardcoded or copied into the repository), which `website.yml` passes and,
-after launch, requires (`plugins/analytics.ts`,
+Umami's tracker is in the pages only in a production build with
+`UMAMI_WEBSITE_ID`, the organization's Actions variable (never hardcoded
+or copied into the repository), which `website.yml` passes and requires
+(`plugins/analytics.ts`,
 `src/components/analytics.tsx`). It counts page views and GitHub link
 clicks (`github_click`) on blog.soundor.dev only. Add no other analytics,
 tracking, error reporting or monitoring. The privacy policy and brand

@@ -5,7 +5,7 @@ import { rss } from '../lib/feeds';
 import { editorial } from '../lib/library';
 import { posts } from '../lib/posts';
 
-/** The feed of real articles: never drafts or placeholders. Prerendered. */
+/** The feed of published articles, never drafts. Prerendered. */
 export const Route = createFileRoute('/rss.xml')({
   server: {
     handlers: {

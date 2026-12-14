@@ -10,7 +10,6 @@ import type { ComponentProps } from 'react';
 
 import { Analytics } from '../components/analytics';
 import { NotFound } from '../components/not-found';
-import { PreviewNotice } from '../components/preview-notice';
 import { SiteFooter } from '../components/site-footer';
 import { layoutOptions } from '../lib/layout';
 import { language, siteName } from '../site';
@@ -72,7 +71,6 @@ function Root() {
         </a>
         <RootProvider search={{ enabled: false }}>
           <HomeLayout {...layoutOptions} slots={{ container: Container }}>
-            <PreviewNotice />
             <Outlet />
             <SiteFooter />
           </HomeLayout>
