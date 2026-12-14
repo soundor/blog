@@ -18,6 +18,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { glob } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { siteUrl } from '../src/site.ts';
 import { listPosts, type PostFile } from './posts.ts';
 
 export interface SiteOptions {
@@ -103,6 +104,29 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
   const llms = read('llms.txt');
   const llmsFull = read('llms-full.txt');
   if (!sitemap.includes('<urlset')) problems.add('sitemap.xml: missing');
+  for (const [, loc] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const url = URL.parse(loc!);
+    const file = url && `${url.pathname.slice(1)}index.html`;
+    if (
+      !url ||
+      url.origin !== siteUrl ||
+      !url.pathname.endsWith('/') ||
+      url.search ||
+      url.hash ||
+      !file ||
+      !pages.includes(file)
+    ) {
+      problems.add(`sitemap.xml: ${loc}: not a direct page URL`);
+      continue;
+    }
+    const html = readFileSync(join(root, file), 'utf8');
+    const canonicals = [
+      ...html.matchAll(/<link rel="canonical" href="([^"]+)"/g),
+    ];
+    if (canonicals.length !== 1 || canonicals[0]?.[1] !== loc) {
+      problems.add(`sitemap.xml: ${loc}: does not match the page canonical`);
+    }
+  }
   if (!feed.includes('<rss')) problems.add('rss.xml: missing');
   if (!robots.includes('User-agent')) problems.add('robots.txt: missing');
   if (!llms.startsWith('# ')) problems.add('llms.txt: missing');
