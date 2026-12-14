@@ -1,10 +1,16 @@
 /**
- * The site's machine-readable files: the RSS feed, the sitemap and
- * robots.txt. Pure functions of the articles, tested in
+ * The site's machine-readable files: the RSS feed, the sitemap,
+ * robots.txt and llms.txt. Pure functions of the articles, tested in
  * feeds.test.ts; the routes under src/routes serve them and the build
  * prerenders them.
  */
-import { absolute, siteDescription, siteName, siteUrl } from '../site.ts';
+import {
+  absolute,
+  siteDescription,
+  siteName,
+  siteUrl,
+  soundor,
+} from '../site.ts';
 
 function escape(text: string): string {
   return text
@@ -95,4 +101,66 @@ export function robots(): string {
     `Sitemap: ${absolute('/sitemap.xml')}`,
     '',
   ].join('\n');
+}
+
+export interface LlmsSection {
+  readonly title: string;
+  readonly items: readonly Pick<FeedItem, 'url' | 'title' | 'description'>[];
+}
+
+/** An article's Markdown twin: `/<slug>/` → `/<slug>.md`. */
+export function markdownPath(url: string): string {
+  return `${url.replace(/\/$/, '')}.md`;
+}
+
+/** Text in a Markdown link's label, on one line. */
+function label(text: string): string {
+  return text.replaceAll(/\s+/g, ' ').replaceAll(/([\\[\]])/g, '\\$1');
+}
+
+/**
+ * llms.txt (https://llmstxt.org): the site's name and summary, then its
+ * articles as links to their Markdown, a section per category. Only real,
+ * published articles.
+ */
+export function llms(sections: readonly LlmsSection[]): string {
+  return [
+    `# ${siteName}`,
+    '',
+    `> ${siteDescription}`,
+    '',
+    ...sections
+      .filter((section) => section.items.length > 0)
+      .flatMap((section) => [
+        `## ${section.title}`,
+        '',
+        ...section.items.map(
+          (item) =>
+            `- [${label(item.title)}](${absolute(markdownPath(item.url))}): ${item.description.replaceAll(/\s+/g, ' ')}`,
+        ),
+        '',
+      ]),
+    '## Optional',
+    '',
+    `- [All articles](${absolute('/llms-full.txt')}): every article's Markdown in one file`,
+    `- [RSS feed](${absolute('/rss.xml')}): every article, newest first`,
+    `- [Soundor](${soundor}/): the Soundor project`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * An article as Markdown, for `/<slug>.md` and llms-full.txt: its title and
+ * address, then its processed Markdown with the site's links made absolute.
+ * Interactive components stay as their JSX elements.
+ */
+export function articleMarkdown(
+  article: { readonly title: string; readonly url: string },
+  markdown: string,
+): string {
+  const body = markdown.replaceAll(
+    /\]\((<?)\/(?!\/)/g,
+    (_, bracket: string) => `](${bracket}${siteUrl}/`,
+  );
+  return `# ${article.title} (${absolute(article.url)})\n\n${body.trim()}\n`;
 }

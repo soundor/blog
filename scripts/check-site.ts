@@ -6,7 +6,8 @@
  * - every page was written whole, has one <h1>, a title, a description and
  *   a canonical URL, and every internal link and #anchor resolves;
  * - every published article was prerendered, is indexable and is in the
- *   sitemap, robots.txt names the sitemap, and no draft was prerendered;
+ *   sitemap, in llms.txt and llms-full.txt with its Markdown at
+ *   <slug>.md, robots.txt names the sitemap, and no draft was prerendered;
  * - with REQUIRE_ANALYTICS=true (the deploy), every page carries Umami's
  *   tracker;
  * - every example in examples/ was built (pnpm build:examples) into
@@ -99,9 +100,12 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
   const sitemap = read('sitemap.xml');
   const feed = read('rss.xml');
   const robots = read('robots.txt');
+  const llms = read('llms.txt');
+  const llmsFull = read('llms-full.txt');
   if (!sitemap.includes('<urlset')) problems.add('sitemap.xml: missing');
   if (!feed.includes('<rss')) problems.add('rss.xml: missing');
   if (!robots.includes('User-agent')) problems.add('robots.txt: missing');
+  if (!llms.startsWith('# ')) problems.add('llms.txt: missing');
   if (!robots.includes('Sitemap:')) {
     problems.add('robots.txt: names no sitemap');
   }
@@ -109,8 +113,12 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
   for (const post of options.posts) {
     const page = `${post.slug}/index.html`;
     const exists = existsSync(join(root, page));
+    const markdown = `${post.slug}.md`;
     if (post.draft) {
       if (exists) problems.add(`${page}: a draft was published`);
+      if (existsSync(join(root, markdown))) {
+        problems.add(`${markdown}: a draft was published`);
+      }
       continue;
     }
     if (!exists) {
@@ -122,6 +130,15 @@ export async function checkSite(options: SiteOptions): Promise<string[]> {
     }
     if (!sitemap.includes(`/${post.slug}/<`)) {
       problems.add(`sitemap.xml: does not list ${post.slug}`);
+    }
+    if (!llms.includes(`/${markdown})`)) {
+      problems.add(`llms.txt: does not list ${post.slug}`);
+    }
+    if (!llmsFull.includes(`/${post.slug}/)\n`)) {
+      problems.add(`llms-full.txt: does not include ${post.slug}`);
+    }
+    if (!existsSync(join(root, markdown))) {
+      problems.add(`${markdown}: missing`);
     }
   }
   for (const example of options.examples) {
