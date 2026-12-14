@@ -21,7 +21,7 @@ modern audio engineering, from the [Soundor](https://soundor.dev) project.
 - **Static.** Every page is prerendered to HTML and served by GitHub Pages;
   there is no server.
 - **Ready for search.** Canonical URLs, Open Graph, a
-  sitemap, an RSS feed and `BlogPosting` structured data, all from each
+  sitemap, an RSS feed, an `llms.txt` and `BlogPosting` structured data, all from each
   article's metadata.
 
 ## Development

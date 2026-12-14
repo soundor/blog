@@ -22,6 +22,7 @@ const pages = [
   { path: '/rss.xml' },
   { path: '/sitemap.xml' },
   { path: '/robots.txt' },
+  { path: '/llms.txt' },
   ...listPosts()
     .filter((post) => !post.draft)
     .map((post) => ({ path: `/${post.slug}/` })),

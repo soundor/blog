@@ -38,6 +38,7 @@ const site = {
     '<urlset><url><loc>https://blog.soundor.dev/a/</loc></url></urlset>',
   'rss.xml': '<rss></rss>',
   'robots.txt': 'User-agent: *\nAllow: /\n\nSitemap: x\n',
+  'llms.txt': '# S\n\n- [A](https://blog.soundor.dev/a/): A\n',
   'examples/e/index.html': `<html><head>${robotsMeta}</head></html>`,
 };
 
@@ -83,9 +84,11 @@ describe('checkSite', () => {
       'a/index.html': page('<h2 id="x">X</h2>'),
       'sitemap.xml': '<urlset></urlset>',
       'robots.txt': 'User-agent: *\nAllow: /\n',
+      'llms.txt': '# S\n',
     });
     assert.deepEqual(await checkSite(options()), [
       'a/index.html: the article is noindex',
+      'llms.txt: does not list a',
       'robots.txt: names no sitemap',
       'sitemap.xml: does not list a',
     ]);
