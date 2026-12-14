@@ -36,8 +36,8 @@ export function App() {
             <View style={styles.titles}>
               <Text style={styles.title}>Simple Tremolo</Text>
               <Text style={styles.caption}>
-                One turn of the dial is one second, calculated from the
-                settings. The top is now.
+                Each petal is one cycle of the volume. The dot follows the
+                sound: the farther out, the louder.
               </Text>
             </View>
             <Button

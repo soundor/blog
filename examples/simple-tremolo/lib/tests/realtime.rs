@@ -34,4 +34,16 @@ fn processing_does_not_allocate() {
         processor.process(&[input.clone(), input]);
         assert_eq!(processor.allocations(), 0, "block size {block_size}");
     }
+    // A playing transport, and a jump of it.
+    let mut processor = TestProcessor::<PluginProcessor>::new()
+        .block_size(256)
+        .build();
+    let input = vec![0.5_f32; 256];
+    for time in [0.0, 256.0 / 48_000.0, 12.5] {
+        let transport = processor.transport_mut();
+        transport.playing = true;
+        transport.time_seconds = Some(time);
+        processor.process(&[input.clone(), input.clone()]);
+    }
+    assert_eq!(processor.allocations(), 0, "playing transport");
 }

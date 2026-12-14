@@ -229,9 +229,127 @@ fn changing_the_waveform_crossfades_instead_of_jumping() {
 #[test]
 fn publishes_where_the_oscillator_is_for_the_editor() {
     let mut processor = tremolo(48_000.0, 4.0, 100.0, 100.0);
-    assert_eq!(processor.stream("phase"), None);
+    assert_eq!(processor.stream("position"), None);
     // 0.3 s at 4 Hz is 1.2 cycles: 0.2 of the way into the second.
     processor.process(&[ones(14_400)]);
-    let phase = processor.stream("phase").expect("a published phase");
-    assert!((phase - 0.2).abs() < 1e-4, "phase {phase}");
+    let position = processor.stream("position").expect("a published position");
+    assert!((position - 1.2).abs() < 1e-4, "position {position}");
+}
+
+#[test]
+fn publishes_no_phase_while_the_input_is_silent() {
+    let mut processor = tremolo(48_000.0, 4.0, 100.0, 100.0);
+    // Silence from the start: nothing for the dial.
+    processor.process(&[vec![0.0; 4_800]]);
+    assert_eq!(processor.stream("position"), None);
+    // Sound: the phase, 0.1 s plus 0.1 s at 4 Hz in.
+    processor.process(&[ones(4_800)]);
+    let playing = processor.stream("position").expect("a published phase");
+    assert!((playing - 0.8).abs() < 1e-4, "phase {playing}");
+    // Stopped: the oscillator runs on, but the last phase stays.
+    processor.process(&[vec![0.0; 4_800]]);
+    assert_eq!(processor.stream("position"), Some(playing));
+}
+
+/// Plays `seconds` from `time` through the processor, a block at a time, as
+/// a host does with its transport playing; returns the gain of each sample.
+fn play(processor: &mut TestProcessor<PluginProcessor>, time: f64, seconds: f64) -> Vec<f32> {
+    let rate = processor.sample_rate();
+    let frames = (seconds * rate).round() as usize;
+    let mut gains = Vec::with_capacity(frames);
+    let mut done = 0;
+    while done < frames {
+        let block = (frames - done).min(512);
+        let transport = processor.transport_mut();
+        transport.playing = true;
+        transport.time_seconds = Some(time + done as f64 / rate);
+        gains.extend(processor.process(&[ones(block)]).remove(0));
+        done += block;
+    }
+    gains
+}
+
+#[test]
+fn starts_the_song_at_its_loudest_and_follows_a_rewind() {
+    let mut processor = tremolo(48_000.0, 4.0, 100.0, 100.0);
+    let first = play(&mut processor, 0.0, 0.3);
+    assert!((first[0] - 1.0).abs() < 1e-6, "{}", first[0]);
+    let position = processor.stream("position").expect("a position");
+    assert!((position - 1.2).abs() < 1e-4, "position {position}");
+
+    // Back to the start: loudest again, and the dial's count starts over.
+    let again = play(&mut processor, 0.0, 0.1);
+    assert!((again[0] - 1.0).abs() < 1e-6, "{}", again[0]);
+    assert_eq!(&again[..], &first[..again.len()]);
+    let position = processor.stream("position").expect("a position");
+    assert!((position - 0.4).abs() < 1e-4, "position {position}");
+}
+
+#[test]
+fn moves_to_the_song_position_after_a_seek() {
+    let mut processor = tremolo(48_000.0, 4.0, 100.0, 100.0);
+    play(&mut processor, 0.0, 0.2);
+    // 10.3 s at 4 Hz is 41.2 cycles; 0.05 s more makes 41.4.
+    play(&mut processor, 10.3, 0.05);
+    let position = processor.stream("position").expect("a position");
+    assert!((position - 41.4).abs() < 1e-3, "position {position}");
+}
+
+#[test]
+fn runs_on_smoothly_when_rate_changes_during_playback() {
+    let mut processor = tremolo(48_000.0, 4.0, 100.0, 100.0);
+    let mut gains = play(&mut processor, 0.0, 0.3);
+    processor.set_parameter("rate", 7.0);
+    gains.extend(play(&mut processor, 0.3, 0.3));
+    // Following the song position would leap from 1.2 cycles to 2.1 here;
+    // running on, no sample moves the gain more than the LFO itself does.
+    let biggest_step = gains
+        .windows(2)
+        .map(|pair| (pair[0] - pair[1]).abs())
+        .fold(0.0, f32::max);
+    assert!(biggest_step < 0.001, "{biggest_step}");
+}
+
+#[test]
+fn runs_freely_without_a_playing_transport() {
+    let mut processor = tremolo(48_000.0, 4.0, 100.0, 100.0);
+    processor.transport_mut().time_seconds = Some(5.0);
+    // Stopped: the position the host reports doesn't move the oscillator.
+    processor.process(&[ones(14_400)]);
+    let position = processor.stream("position").expect("a position");
+    assert!((position - 1.2).abs() < 1e-4, "position {position}");
+}
+
+#[test]
+fn runs_on_smoothly_when_the_host_updates_its_time_only_now_and_then() {
+    // The Web host posts its transport to the audio thread once a screen
+    // frame, about every 17 ms, while the processor runs every 128 samples:
+    // most blocks see the same time as the one before, then it leaps ahead.
+    let mut processor = TestProcessor::<PluginProcessor>::new()
+        .sample_rate(48_000.0)
+        .block_size(128)
+        .parameter("rate", 4.0)
+        .parameter("depth", 100.0)
+        .parameter("mix", 100.0)
+        .build();
+    let rate = processor.sample_rate();
+    let mut gains = Vec::new();
+    let mut posted = 0.0;
+    for block in 0..375 {
+        let now = (block * 128) as f64 / rate;
+        if now - posted >= 1.0 / 60.0 {
+            posted = now;
+        }
+        let transport = processor.transport_mut();
+        transport.playing = true;
+        transport.time_seconds = Some(posted);
+        gains.extend(processor.process(&[ones(128)]).remove(0));
+    }
+    // A 4 Hz sine at full depth moves the gain at most 2π × 4 / 2 / 48,000,
+    // about 0.00026, from one sample to the next: anything more is a click.
+    let biggest_step = gains
+        .windows(2)
+        .map(|pair| (pair[0] - pair[1]).abs())
+        .fold(0.0, f32::max);
+    assert!(biggest_step < 0.001, "{biggest_step}");
 }

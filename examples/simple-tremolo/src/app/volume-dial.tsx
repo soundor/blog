@@ -13,10 +13,16 @@ import { gain, lfo } from '../ui/curve';
 import type { Waveform } from '../ui/curve';
 import { colors } from '../ui/theme';
 
-/** Points around the dial: enough for a smooth square at 12 Hz. */
+/** Points around the dial: enough for the square's sharpest edges. */
 const POINTS = 720;
-/** How long after the last phase from the audio the dial keeps turning. */
+/** How long after the last position from the audio the dot keeps moving. */
 const LIVE_MS = 250;
+/** How long the dot takes to fade in with the sound, and out without it. */
+const FADE_SECONDS = 0.15;
+/** Where the processor's cycle count wraps: its `CYCLES`. */
+export const CYCLES = 27_720;
+/** A position more than this many cycles off is a jump of the song. */
+const JUMP = 0.25;
 
 type Settings = {
   rate: number;
@@ -26,10 +32,37 @@ type Settings = {
 };
 
 /**
- * One second of the volume, wrapped around a dial: a turn is a second, so
- * Rate is the number of petals. Their shape is calculated from the settings;
- * the turning follows the oscillator's phase, which the processor publishes,
- * so the petal at the top is the volume you hear now.
+ * The rate rounded up: so many whole cycles fit in one turn of the dial,
+ * which then takes between half a second and a second (longer below 1 Hz),
+ * slow enough to follow.
+ */
+export function cyclesPerTurn(rate: number) {
+  return Math.max(1, Math.ceil(rate - 0.005));
+}
+
+/**
+ * The dot's next position, in cycles: `step` on from `current`, leaning
+ * gently toward `target`, where the audio says it is, so that blocks
+ * arriving in bursts don't make it stutter. A target far off is a jump of
+ * the song (a rewind, a seek), and the dot goes straight there.
+ */
+export function follow(current: number, target: number, step: number) {
+  let error = (target - current) % CYCLES;
+  if (error > CYCLES / 2) error -= CYCLES;
+  if (error < -CYCLES / 2) error += CYCLES;
+  const next = Math.abs(error) > JUMP ? target : current + step + error * 0.2;
+  if (next < 0) return next + CYCLES;
+  if (next >= CYCLES) return next - CYCLES;
+  return next;
+}
+
+/**
+ * Whole cycles of the volume, wrapped around a still dial: each loudest at
+ * a petal's tip, the first at the top, clockwise. The shape is calculated
+ * from the settings. While there is sound, a dot goes round it, following
+ * the oscillator's position, which the processor publishes: it is where the
+ * volume you hear is now. In silence, the dot fades away. The processor counts the cycles from the
+ * song's start, so the first petal at the top is where the song begins.
  */
 export function VolumeDial({ size }: { readonly size: number }) {
   const canvas = useRef<UiNode>(null);
@@ -45,20 +78,22 @@ export function VolumeDial({ size }: { readonly size: number }) {
     latest.current = settings;
   });
 
-  // The dial's phase, and the last one the audio published.
+  // The dot's position in cycles, and the last one the audio published.
   const motion = useRef({
-    phase: 0,
+    position: 0,
     frame: 0,
     heard: undefined as number | undefined,
     anchor: 0,
     anchorTime: -Infinity,
+    /** How visible the dot is, from 0 (no sound) to 1. */
+    shown: 0,
     drawn: '',
   });
 
   useEffect(
     () =>
-      streams.phase.subscribe((phase) => {
-        motion.current.heard = phase;
+      streams.position.subscribe((position) => {
+        motion.current.heard = position;
       }),
     [],
   );
@@ -73,15 +108,17 @@ export function VolumeDial({ size }: { readonly size: number }) {
       m.anchorTime = time;
       m.heard = undefined;
     }
-    if (time - m.anchorTime < LIVE_MS) {
-      // Run at the rate, and lean gently toward where the audio says it is,
-      // so blocks arriving in bursts don't make the dial stutter.
+    const live = time - m.anchorTime < LIVE_MS;
+    const fade = seconds / FADE_SECONDS;
+    m.shown = live ? Math.min(1, m.shown + fade) : Math.max(0, m.shown - fade);
+    if (live) {
       const target = m.anchor + (s.rate * (time - m.anchorTime)) / 1000;
-      let error = target - m.phase;
-      error -= Math.round(error);
-      m.phase = wrap(m.phase + s.rate * seconds + error * 0.2);
+      m.position = follow(m.position, target, s.rate * seconds);
     }
-    const key = `${m.phase}|${s.rate}|${s.depth}|${s.mix}|${s.waveform}|${buffer.width}`;
+    const cycles = cyclesPerTurn(s.rate);
+    const phase = wrap(m.position);
+    const turn = ((Math.floor(m.position) % cycles) + phase) / cycles;
+    const key = `${m.position}|${m.shown}|${s.rate}|${s.depth}|${s.mix}|${s.waveform}|${buffer.width}`;
     if (key === m.drawn) return;
     const context = canvas.current?.getContext(
       '2d',
@@ -89,7 +126,7 @@ export function VolumeDial({ size }: { readonly size: number }) {
     if (!context || buffer.width === 0) return;
     m.drawn = key;
     context.setTransform(buffer.scaleX, 0, 0, buffer.scaleY, 0, 0);
-    drawDial(context, size, m.phase, s);
+    drawDial(context, size, phase, turn, cycles, m.shown, s);
   });
 
   const lowest = Math.round(100 - (settings.depth * settings.mix) / 100);
@@ -115,6 +152,9 @@ function drawDial(
   c: CanvasRenderingContext2D,
   size: number,
   phase: number,
+  turn: number,
+  cycles: number,
+  shown: number,
   s: Settings,
 ) {
   const center = size / 2;
@@ -150,13 +190,14 @@ function drawDial(
   }
   c.setLineDash([]);
 
-  // A tick every twentieth of a second; the quarters longer.
-  for (let i = 0; i < 20; i++) {
-    const angle = top + (i / 20) * Math.PI * 2;
-    const quarter = i % 5 === 0;
-    const from = outer - (quarter ? 12 : 6);
-    c.strokeStyle = quarter ? colors.muted : colors.line;
-    c.lineWidth = quarter ? 1.5 : 1;
+  // A long tick where each cycle starts, short ones between.
+  const between = cycles > 2 ? 2 : 4;
+  for (let i = 0; i < cycles * between; i++) {
+    const angle = top + (i / (cycles * between)) * Math.PI * 2;
+    const start = i % between === 0;
+    const from = outer - (start ? 12 : 6);
+    c.strokeStyle = start ? colors.muted : colors.line;
+    c.lineWidth = start ? 1.5 : 1;
     c.beginPath();
     c.moveTo(center + Math.cos(angle) * from, center + Math.sin(angle) * from);
     c.lineTo(
@@ -166,11 +207,11 @@ function drawDial(
     c.stroke();
   }
 
-  // The petals: going clockwise from the top, the next second's volume.
+  // The shape: the turn's cycles of the volume, clockwise from the top.
   c.beginPath();
   for (let i = 0; i <= POINTS; i++) {
     const fraction = i / POINTS;
-    const r = radius(volume(s, wrap(phase + s.rate * fraction)));
+    const r = radius(volume(s, wrap(fraction * cycles)));
     const angle = top + fraction * Math.PI * 2;
     const x = center + Math.cos(angle) * r;
     const y = center + Math.sin(angle) * r;
@@ -195,8 +236,7 @@ function drawDial(
   c.strokeStyle = colors.ember;
   c.stroke();
 
-  // The heart glows as loud as the sound is now.
-  const now = volume(s, phase);
+  // A steady glow at the heart.
   const heart = c.createRadialGradient(
     center,
     center,
@@ -205,37 +245,36 @@ function drawDial(
     center,
     silent - 4,
   );
-  heart.addColorStop(0, `rgba(255, 197, 143, ${0.15 + 0.85 * now})`);
-  heart.addColorStop(0.45, `rgba(255, 122, 56, ${0.5 * now})`);
+  heart.addColorStop(0, 'rgba(255, 197, 143, 0.6)');
+  heart.addColorStop(0.45, 'rgba(255, 122, 56, 0.28)');
   heart.addColorStop(1, 'rgba(255, 122, 56, 0)');
   c.fillStyle = heart;
   c.beginPath();
   c.arc(center, center, silent - 4, 0, Math.PI * 2);
   c.fill();
 
-  // The marker: now, at the top.
-  const markerY = center - radius(now);
-  c.strokeStyle = 'rgba(255, 197, 143, 0.35)';
+  // The hand and the dot: where the oscillator is now, while there's sound.
+  if (shown === 0) return;
+  const glow = (alpha: number) => `rgba(255, 197, 143, ${alpha * shown})`;
+  const angle = top + turn * Math.PI * 2;
+  const at = (r: number) =>
+    [center + Math.cos(angle) * r, center + Math.sin(angle) * r] as const;
+  const [x, y] = at(radius(volume(s, phase)));
+  c.strokeStyle = glow(0.35);
   c.lineWidth = 1;
   c.beginPath();
-  c.moveTo(center, center - silent);
-  c.lineTo(center, center - outer + 14);
+  c.moveTo(...at(silent));
+  c.lineTo(...at(outer - 3));
   c.stroke();
-  const halo = c.createRadialGradient(center, markerY, 0, center, markerY, 14);
-  halo.addColorStop(0, 'rgba(255, 197, 143, 0.55)');
-  halo.addColorStop(1, 'rgba(255, 197, 143, 0)');
+  const halo = c.createRadialGradient(x, y, 0, x, y, 14);
+  halo.addColorStop(0, glow(0.55));
+  halo.addColorStop(1, glow(0));
   c.fillStyle = halo;
   c.beginPath();
-  c.arc(center, markerY, 14, 0, Math.PI * 2);
+  c.arc(x, y, 14, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = colors.glow;
+  c.fillStyle = glow(1);
   c.beginPath();
-  c.arc(center, markerY, 4, 0, Math.PI * 2);
-  c.fill();
-  c.beginPath();
-  c.moveTo(center, center - outer + 13);
-  c.lineTo(center - 5, center - outer + 4);
-  c.lineTo(center + 5, center - outer + 4);
-  c.closePath();
+  c.arc(x, y, 5, 0, Math.PI * 2);
   c.fill();
 }

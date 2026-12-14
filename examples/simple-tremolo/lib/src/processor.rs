@@ -16,6 +16,19 @@ pub const SQUARE_EDGE_SECONDS: f64 = 0.002;
 /// How long a change of waveform crossfades from the old shape to the new.
 const CROSSFADE_SECONDS: f64 = 0.005;
 
+/// Below this (about -100 dB), the input counts as silence: the dial stops.
+const SILENCE: f32 = 1e-5;
+
+/// The cycle count wraps here: 27,720 is a multiple of every whole number
+/// up to 12, the most cycles the editor's dial shows in one turn.
+pub const CYCLES: u32 = 27_720;
+
+/// A transport more than this far from where the oscillator's own clock
+/// puts it has jumped (a rewind, a seek, a loop), and the oscillator follows
+/// it. Hosts report the time late or coarsely: the Web host posts it to the
+/// audio thread about once a screen frame, 17 ms, so it is always behind.
+const JUMP_SECONDS: f64 = 0.05;
+
 /// A tremolo: turns the volume down and back up, `rate` times a second.
 #[derive(Default)]
 pub struct PluginProcessor {
@@ -25,6 +38,12 @@ pub struct PluginProcessor {
     /// How much a crossfade between waveforms advances each sample.
     crossfade_step: f32,
     sample_rate: f64,
+    /// Where the transport will be at the next block if it plays on, while
+    /// it plays.
+    playhead: Option<f64>,
+    /// The time the host last reported, while it plays: a host that reports
+    /// the same time again has not caught up yet, rather than gone back.
+    reported: Option<f64>,
 }
 
 impl Processor for PluginProcessor {
@@ -34,8 +53,11 @@ impl Processor for PluginProcessor {
         self.crossfade_step = (1.0 / (CROSSFADE_SECONDS * ctx.sample_rate)) as f32;
         // Start at the current settings, rather than gliding from zero, with
         // the volume at its loudest.
+        self.playhead = None;
+        self.reported = None;
         self.tremolo = Tremolo {
             phase: 0.0,
+            cycle: 0,
             rate: f64::from(ctx.params.rate),
             depth: percent(ctx.params.depth),
             mix: percent(ctx.params.mix),
@@ -46,7 +68,10 @@ impl Processor for PluginProcessor {
     }
 
     fn reset(&mut self) {
+        self.playhead = None;
+        self.reported = None;
         self.tremolo.phase = 0.0;
+        self.tremolo.cycle = 0;
         self.tremolo.crossfade = 1.0;
     }
 
@@ -71,12 +96,15 @@ impl Processor for PluginProcessor {
             self.tremolo.crossfade = 0.0;
         }
         let frames = ctx.audio.frames();
+        self.follow_transport(ctx.transport, settings.rate, frames);
         // Every channel follows the same volume curve: each starts from the
         // block's first state, and the last one leaves the next block's.
         let mut end = self.tremolo;
+        let mut sounding = false;
         for channel in ctx.audio.channels() {
             let mut tremolo = self.tremolo;
             for sample in channel {
+                sounding |= sample.abs() > SILENCE;
                 *sample *= tremolo.next_gain(&settings);
             }
             end = tremolo;
@@ -87,8 +115,45 @@ impl Processor for PluginProcessor {
             }
         }
         self.tremolo = end;
-        // For the editor's dial, which follows the oscillator in time.
-        ctx.streams.phase.publish(self.tremolo.phase as f32);
+        // For the editor's dial, which follows the oscillator in time while
+        // there is sound to hear: when the host stops, the dial stops too.
+        if sounding {
+            let position = f64::from(self.tremolo.cycle) + self.tremolo.phase;
+            ctx.streams.position.publish(position as f32);
+        }
+    }
+}
+
+impl PluginProcessor {
+    /// Keeps the oscillator in step with the song: when the transport starts
+    /// or jumps, it moves to where it would be at that time, `time × rate`
+    /// cycles from the timeline's start, so the song's start is always the
+    /// loudest point. While the transport plays on, the oscillator runs on
+    /// by itself, so changing Rate never makes it jump. Without a playing
+    /// transport, it runs freely.
+    fn follow_transport(&mut self, transport: &Transport, rate: f64, frames: usize) {
+        let (true, Some(time)) = (transport.playing, transport.time_seconds) else {
+            self.playhead = None;
+            self.reported = None;
+            return;
+        };
+        // Only a time the host has not reported before says where it is now;
+        // until the next one, the oscillator's own clock runs on.
+        let fresh = self.reported != Some(time);
+        self.reported = Some(time);
+        let now = match self.playhead {
+            Some(expected) if !fresh => expected,
+            Some(expected) if (time - expected).abs() <= JUMP_SECONDS => time,
+            _ => {
+                let cycles = time.max(0.0) * rate;
+                self.tremolo.phase = cycles.fract();
+                self.tremolo.cycle = (cycles.floor() % f64::from(CYCLES)) as u32;
+                time
+            }
+        };
+        if self.sample_rate > 0.0 {
+            self.playhead = Some(now + frames as f64 / self.sample_rate);
+        }
     }
 }
 
@@ -107,6 +172,8 @@ struct Settings {
 struct Tremolo {
     /// Where the oscillator is in its cycle, from 0 to 1.
     phase: f64,
+    /// Which cycle it is in, counting from 0 and wrapping at [`CYCLES`].
+    cycle: u32,
     /// In hertz.
     rate: f64,
     /// 0 to 1.
@@ -138,7 +205,10 @@ impl Tremolo {
 
         if target.sample_rate > 0.0 {
             self.phase += self.rate / target.sample_rate;
-            self.phase -= self.phase.floor();
+            if self.phase >= 1.0 {
+                self.phase -= 1.0;
+                self.cycle = (self.cycle + 1) % CYCLES;
+            }
         }
         gain
     }

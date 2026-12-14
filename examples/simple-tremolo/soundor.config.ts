@@ -25,9 +25,11 @@ export default defineSoundorConfig({
   editor: { width: 640, height: 360 },
   native: {
     streams: {
-      // Where the oscillator is in its cycle (0 to 1) at the end of each
-      // block: the dial's marker follows it in time with the sound.
-      phase: { type: 'float32' },
+      // How far the oscillator has come at the end of each block, in
+      // cycles: the whole part counts them, wrapping at 27,720, and the
+      // fraction is where it is in the current one. The dial's dot follows
+      // it in time with the sound.
+      position: { type: 'float32' },
     },
   },
   // The web runtime plays the article's preview, with the input in web/.
