@@ -23,9 +23,13 @@ const pages = [
   { path: '/sitemap.xml' },
   { path: '/robots.txt' },
   { path: '/llms.txt' },
+  { path: '/llms-full.txt' },
   ...listPosts()
     .filter((post) => !post.draft)
-    .map((post) => ({ path: `/${post.slug}/` })),
+    .flatMap((post) => [
+      { path: `/${post.slug}/` },
+      { path: `/${post.slug}.md` },
+    ]),
 ];
 
 export default defineConfig({

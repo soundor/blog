@@ -21,8 +21,9 @@ No workspace, no published package, no server, no CMS.
   (`library.ts`, `posts.ts`), metadata (`seo.ts`), feed and sitemap
   (`feeds.ts`).
 - `src/routes/`: `/`, `/$slug/`, `/category/$category/`, `/tag/$tag/`, `/404`
-  (written to `404.html`), and the prerendered `rss.xml`, `sitemap.xml` and
-  `robots.txt`.
+  (written to `404.html`), and the prerendered `rss.xml`, `sitemap.xml`,
+  `robots.txt`, `llms.txt`, `llms-full.txt` and each article's Markdown,
+  `/<slug>.md`.
 - `src/components/`: the layout parts; `mdx.tsx` lists the components an
   article can use.
 - `scripts/check-site.ts`: checks the built site after every build.

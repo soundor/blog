@@ -38,7 +38,9 @@ const site = {
     '<urlset><url><loc>https://blog.soundor.dev/a/</loc></url></urlset>',
   'rss.xml': '<rss></rss>',
   'robots.txt': 'User-agent: *\nAllow: /\n\nSitemap: x\n',
-  'llms.txt': '# S\n\n- [A](https://blog.soundor.dev/a/): A\n',
+  'llms.txt': '# S\n\n- [A](https://blog.soundor.dev/a.md): A\n',
+  'llms-full.txt': '# A (https://blog.soundor.dev/a/)\n\nA\n',
+  'a.md': '# A (https://blog.soundor.dev/a/)\n\nA\n',
   'examples/e/index.html': `<html><head>${robotsMeta}</head></html>`,
 };
 
@@ -85,9 +87,11 @@ describe('checkSite', () => {
       'sitemap.xml': '<urlset></urlset>',
       'robots.txt': 'User-agent: *\nAllow: /\n',
       'llms.txt': '# S\n',
+      'llms-full.txt': '',
     });
     assert.deepEqual(await checkSite(options()), [
       'a/index.html: the article is noindex',
+      'llms-full.txt: does not include a',
       'llms.txt: does not list a',
       'robots.txt: names no sitemap',
       'sitemap.xml: does not list a',
@@ -106,7 +110,7 @@ describe('checkSite', () => {
     tree(site);
     assert.deepEqual(
       await checkSite(options({ posts: [{ slug: 'a', draft: true }] })),
-      ['a/index.html: a draft was published'],
+      ['a.md: a draft was published', 'a/index.html: a draft was published'],
     );
   });
 

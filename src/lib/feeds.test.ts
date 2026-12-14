@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { llms, robots, rss, sitemap } from './feeds.ts';
+import {
+  articleMarkdown,
+  llms,
+  markdownPath,
+  robots,
+  rss,
+  sitemap,
+} from './feeds.ts';
 
 describe('the feed', () => {
   it('lists items with escaped text', () => {
@@ -59,8 +66,24 @@ describe('llms.txt', () => {
     assert.match(text, /^# Soundor Blog\n\n> /);
     assert.match(
       text,
-      /## DSP\n\n- \[A \\\[b\\\]\]\(https:\/\/blog\.soundor\.dev\/a-b\/\): Lorem ipsum\.\n/,
+      /## DSP\n\n- \[A \\\[b\\\]\]\(https:\/\/blog\.soundor\.dev\/a-b\.md\): Lorem ipsum\.\n/,
     );
     assert.doesNotMatch(text, /## Tutorials/);
+  });
+});
+
+describe('articles as Markdown', () => {
+  it('lives beside the page', () => {
+    assert.equal(markdownPath('/a-b/'), '/a-b.md');
+  });
+
+  it("starts with the title and address, with the site's links absolute", () => {
+    assert.equal(
+      articleMarkdown(
+        { title: 'A', url: '/a/' },
+        '![x](</assets/x.png>) [b](/b/) [c](https://c.dev/) [d](#d)\n',
+      ),
+      '# A (https://blog.soundor.dev/a/)\n\n![x](<https://blog.soundor.dev/assets/x.png>) [b](https://blog.soundor.dev/b/) [c](https://c.dev/) [d](#d)\n',
+    );
   });
 });

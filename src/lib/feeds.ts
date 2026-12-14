@@ -108,6 +108,11 @@ export interface LlmsSection {
   readonly items: readonly Pick<FeedItem, 'url' | 'title' | 'description'>[];
 }
 
+/** An article's Markdown twin: `/<slug>/` → `/<slug>.md`. */
+export function markdownPath(url: string): string {
+  return `${url.replace(/\/$/, '')}.md`;
+}
+
 /** Text in a Markdown link's label, on one line. */
 function label(text: string): string {
   return text.replaceAll(/\s+/g, ' ').replaceAll(/([\\[\]])/g, '\\$1');
@@ -115,8 +120,8 @@ function label(text: string): string {
 
 /**
  * llms.txt (https://llmstxt.org): the site's name and summary, then its
- * articles as Markdown links, a section per category. Only real, published
- * articles.
+ * articles as links to their Markdown, a section per category. Only real,
+ * published articles.
  */
 export function llms(sections: readonly LlmsSection[]): string {
   return [
@@ -131,14 +136,31 @@ export function llms(sections: readonly LlmsSection[]): string {
         '',
         ...section.items.map(
           (item) =>
-            `- [${label(item.title)}](${absolute(item.url)}): ${item.description.replaceAll(/\s+/g, ' ')}`,
+            `- [${label(item.title)}](${absolute(markdownPath(item.url))}): ${item.description.replaceAll(/\s+/g, ' ')}`,
         ),
         '',
       ]),
     '## Optional',
     '',
+    `- [All articles](${absolute('/llms-full.txt')}): every article's Markdown in one file`,
     `- [RSS feed](${absolute('/rss.xml')}): every article, newest first`,
     `- [Soundor](${soundor}/): the Soundor project`,
     '',
   ].join('\n');
+}
+
+/**
+ * An article as Markdown, for `/<slug>.md` and llms-full.txt: its title and
+ * address, then its processed Markdown with the site's links made absolute.
+ * Interactive components stay as their JSX elements.
+ */
+export function articleMarkdown(
+  article: { readonly title: string; readonly url: string },
+  markdown: string,
+): string {
+  const body = markdown.replaceAll(
+    /\]\((<?)\/(?!\/)/g,
+    (_, bracket: string) => `](${bracket}${siteUrl}/`,
+  );
+  return `# ${article.title} (${absolute(article.url)})\n\n${body.trim()}\n`;
 }

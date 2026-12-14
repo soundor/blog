@@ -13,5 +13,7 @@ export const drafts = defineCollections({
   dir: 'content/drafts',
   files: ['*/index.mdx'],
   async: true,
+  // Each article's Markdown, for llms-full.txt and /<slug>.md.
+  postprocess: { includeProcessedMarkdown: true },
   schema: postSchema,
 });
