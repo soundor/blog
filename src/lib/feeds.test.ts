@@ -36,10 +36,10 @@ describe('the sitemap and robots.txt', () => {
     );
   });
 
-  it('names the sitemap only after launch, and never blocks crawling', () => {
-    assert.doesNotMatch(robots(false), /Sitemap|Disallow: \//);
+  it('names the sitemap, and never blocks crawling', () => {
+    assert.doesNotMatch(robots(), /Disallow: \//);
     assert.match(
-      robots(true),
+      robots(),
       /Sitemap: https:\/\/blog\.soundor\.dev\/sitemap\.xml/,
     );
   });

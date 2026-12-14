@@ -41,7 +41,7 @@ export const Route = createFileRoute('/$slug')({
       title: post.title,
       description: post.description,
       path: post.url,
-      noindex: post.placeholder || post.draft,
+      noindex: post.draft,
       image,
       imageAlt: post.image ? undefined : post.cover?.alt,
       article: {
@@ -49,22 +49,21 @@ export const Route = createFileRoute('/$slug')({
         modified: post.updated,
         section: category,
       },
-      // Structured data describes real articles only, never placeholders.
-      jsonLd:
-        post.placeholder || post.draft
-          ? []
-          : [
-              blogPostingJsonLd({
-                ...post,
-                image,
-                section: category,
-              }),
-              breadcrumbJsonLd([
-                { name: siteName, path: '/' },
-                { name: category, path: `/category/${post.category}/` },
-                { name: post.title, path: post.url },
-              ]),
-            ],
+      // Structured data describes published articles only, never drafts.
+      jsonLd: post.draft
+        ? []
+        : [
+            blogPostingJsonLd({
+              ...post,
+              image,
+              section: category,
+            }),
+            breadcrumbJsonLd([
+              { name: siteName, path: '/' },
+              { name: category, path: `/category/${post.category}/` },
+              { name: post.title, path: post.url },
+            ]),
+          ],
     });
     // KaTeX's styles, for articles with math: its fonts load only when used.
     return {

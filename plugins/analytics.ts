@@ -1,14 +1,11 @@
 import type { Plugin } from 'vite';
 
-import { launched } from '../src/site.ts';
-
 /**
  * Umami's website ID in the built pages: `UMAMI_WEBSITE_ID`, the Soundor
  * organization's Actions variable, which the Website workflow passes to the
  * build, becomes `__UMAMI_WEBSITE_ID__` (`<Analytics>` reads it). It is null,
- * and the pages have no tracker, without it, under `vite dev`, and before
- * launch (`launched` in src/site.ts), so neither local nor preview visits are
- * counted.
+ * and the pages have no tracker, without it and under `vite dev`, so local
+ * visits are not counted.
  */
 export function analytics(): Plugin {
   return {
@@ -16,9 +13,7 @@ export function analytics(): Plugin {
     config: (_, { command }) => ({
       define: {
         __UMAMI_WEBSITE_ID__: JSON.stringify(
-          command === 'build' && launched
-            ? websiteId(process.env.UMAMI_WEBSITE_ID)
-            : null,
+          command === 'build' ? websiteId(process.env.UMAMI_WEBSITE_ID) : null,
         ),
       },
     }),

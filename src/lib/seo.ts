@@ -6,7 +6,6 @@
 import {
   absolute,
   language,
-  launched,
   siteDescription,
   siteName,
   siteUrl,
@@ -27,7 +26,7 @@ export interface PageMeta {
   description: string;
   /** The page's canonical path, such as `/an-article/`. */
   path: string;
-  /** Keep the page out of search results even after launch. */
+  /** Keep the page out of search results. */
   noindex?: boolean;
   /** An absolute or site URL of a raster image for social cards. */
   image?: string;
@@ -39,11 +38,6 @@ export interface PageMeta {
   };
   /** Structured data (schema.org objects), only for real content. */
   jsonLd?: readonly object[];
-}
-
-/** Whether a page may be indexed: never before launch. */
-export function indexable(noindex = false): boolean {
-  return launched && !noindex;
 }
 
 export function pageHead(page: PageMeta) {
@@ -72,7 +66,7 @@ export function pageHead(page: PageMeta) {
       { property: 'og:image:height', content: String(image.height) },
     );
   }
-  if (!indexable(page.noindex)) {
+  if (page.noindex) {
     meta.push({ name: 'robots', content: 'noindex' });
   }
   if (page.article) {

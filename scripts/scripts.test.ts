@@ -6,7 +6,7 @@ import { afterEach, describe, it } from 'node:test';
 
 import { websiteId } from '../plugins/analytics.ts';
 import { checkSite, type SiteOptions } from './check-site.ts';
-import { flag, listPosts } from './posts.ts';
+import { listPosts } from './posts.ts';
 import { fileFor } from './serve.ts';
 
 let root: string;
@@ -33,18 +33,18 @@ function page(body: string, head = robotsMeta): string {
 const site = {
   'index.html': page('<a href="/a/#x">a</a><a href="#top" id="top">t</a>'),
   '404.html': page(''),
-  'a/index.html': page('<h2 id="x">X</h2>'),
-  'sitemap.xml': '<urlset></urlset>',
+  'a/index.html': page('<h2 id="x">X</h2>', ''),
+  'sitemap.xml':
+    '<urlset><url><loc>https://blog.soundor.dev/a/</loc></url></urlset>',
   'rss.xml': '<rss></rss>',
-  'robots.txt': 'User-agent: *\nAllow: /\n',
+  'robots.txt': 'User-agent: *\nAllow: /\n\nSitemap: x\n',
   'examples/e/index.html': `<html><head>${robotsMeta}</head></html>`,
 };
 
 function options(overrides: Partial<SiteOptions> = {}): SiteOptions {
   return {
     root,
-    posts: [{ slug: 'a', draft: false, placeholder: true }],
-    launched: false,
+    posts: [{ slug: 'a', draft: false }],
     requireAnalytics: false,
     examples: ['e'],
     ...overrides,
@@ -52,7 +52,7 @@ function options(overrides: Partial<SiteOptions> = {}): SiteOptions {
 }
 
 describe('checkSite', () => {
-  it('accepts a complete pre-launch site', async () => {
+  it('accepts a complete site', async () => {
     tree(site);
     assert.deepEqual(await checkSite(options()), []);
   });
@@ -64,12 +64,9 @@ describe('checkSite', () => {
       'a/index.html': '<html><body><h1>A</h1>',
     });
     assert.deepEqual(
-      await checkSite(
-        options({ posts: [{ slug: 'b', draft: false, placeholder: false }] }),
-      ),
+      await checkSite(options({ posts: [{ slug: 'b', draft: false }] })),
       [
         'a/index.html: incomplete (no </html>)',
-        'a/index.html: indexable before launch',
         'a/index.html: no canonical URL',
         'a/index.html: no description',
         'a/index.html: no title',
@@ -80,40 +77,32 @@ describe('checkSite', () => {
     );
   });
 
-  it('keeps a pre-launch site out of search and analytics', async () => {
+  it('keeps every article in search', async () => {
     tree({
       ...site,
-      'index.html': page('', tracker),
-      'sitemap.xml': '<urlset><url><loc>x</loc></url></urlset>',
-      'robots.txt': 'User-agent: *\nSitemap: x\n',
+      'a/index.html': page('<h2 id="x">X</h2>'),
+      'sitemap.xml': '<urlset></urlset>',
+      'robots.txt': 'User-agent: *\nAllow: /\n',
     });
     assert.deepEqual(await checkSite(options()), [
-      'index.html: has the analytics tracker before launch',
-      'index.html: indexable before launch',
-      'robots.txt: names the sitemap before launch',
-      'sitemap.xml: lists pages before launch',
+      'a/index.html: the article is noindex',
+      'robots.txt: names no sitemap',
+      'sitemap.xml: does not list a',
     ]);
   });
 
-  it('refuses to launch with placeholders, or deploy without analytics', async () => {
-    tree(site);
-    assert.deepEqual(
-      await checkSite(options({ launched: true, requireAnalytics: true })),
-      [
-        '404.html: no analytics tracker',
-        'a/index.html: no analytics tracker',
-        'content/posts/a: a placeholder article, and the site has launched',
-        'index.html: no analytics tracker',
-      ],
-    );
+  it('requires the analytics tracker when asked', async () => {
+    tree({ ...site, 'index.html': page('<a href="/a/#x">a</a>', tracker) });
+    assert.deepEqual(await checkSite(options({ requireAnalytics: true })), [
+      '404.html: no analytics tracker',
+      'a/index.html: no analytics tracker',
+    ]);
   });
 
   it('reports a published draft', async () => {
     tree(site);
     assert.deepEqual(
-      await checkSite(
-        options({ posts: [{ slug: 'a', draft: true, placeholder: false }] }),
-      ),
+      await checkSite(options({ posts: [{ slug: 'a', draft: true }] })),
       ['a/index.html: a draft was published'],
     );
   });
@@ -128,18 +117,16 @@ describe('checkSite', () => {
 });
 
 describe('listPosts', () => {
-  it('lists articles and drafts, with their placeholder flag', () => {
+  it('lists articles and drafts', () => {
     tree({
       'drafts/one/index.mdx': '---\ntitle: One\n---\nText',
-      'posts/two/index.mdx':
-        '---\nplaceholder: true # a fixture\n---\nplaceholder: false',
+      'posts/two/index.mdx': '---\ntitle: Two\n---\nText',
       'posts/three/notes.md': '',
     });
     assert.deepEqual(listPosts(root), [
-      { slug: 'one', draft: true, placeholder: false },
-      { slug: 'two', draft: false, placeholder: true },
+      { slug: 'one', draft: true },
+      { slug: 'two', draft: false },
     ]);
-    assert.equal(flag('no frontmatter', 'placeholder'), false);
   });
 });
 

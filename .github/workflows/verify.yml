@@ -16,8 +16,8 @@ jobs:
   # The examples' web builds (pnpm build:examples), then everything pnpm
   # check runs: formatting, lint, the tests, the static build, which
   # prerenders every page and then checks the output (scripts/check-site.ts:
-  # complete pages, links and anchors, every example built, indexing and
-  # placeholders against the launch state), and types. The one check to
+  # complete pages, links and anchors, every example built, every article
+  # indexable and in the sitemap), and types. The one check to
   # require in branch protection.
   check:
     name: Check

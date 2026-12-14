@@ -1,6 +1,6 @@
 /**
  * The site's machine-readable files: the RSS feed, the sitemap and
- * robots.txt. Pure functions of the articles and the launch state, tested in
+ * robots.txt. Pure functions of the articles, tested in
  * feeds.test.ts; the routes under src/routes serve them and the build
  * prerenders them.
  */
@@ -83,16 +83,16 @@ export function sitemap(entries: readonly SitemapEntry[]): string {
 }
 
 /**
- * robots.txt. Crawling stays allowed before launch, so search engines can
- * read each page's `noindex`; a robots.txt that blocked them would leave
- * already-known URLs in results without it. The sitemap is named after
- * launch.
+ * robots.txt: crawling allowed everywhere, so search engines can read each
+ * page's `noindex` (a robots.txt that blocked them would leave already-known
+ * URLs in results without it), and the sitemap.
  */
-export function robots(launched: boolean): string {
+export function robots(): string {
   return [
     'User-agent: *',
     'Allow: /',
-    ...(launched ? ['', `Sitemap: ${absolute('/sitemap.xml')}`] : []),
+    '',
+    `Sitemap: ${absolute('/sitemap.xml')}`,
     '',
   ].join('\n');
 }

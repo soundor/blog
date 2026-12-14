@@ -29,7 +29,6 @@ describe('the article schema', () => {
     assert.equal(data.date, '2026-11-03');
     assert.deepEqual(data.tags, []);
     assert.equal(data.featured, false);
-    assert.equal(data.placeholder, false);
   });
 
   it('refuses unknown fields, authors and categories', () => {
@@ -115,7 +114,6 @@ function post(slug: string, overrides: Partial<Listed> = {}): Listed {
     tags: [],
     featured: false,
     draft: false,
-    placeholder: false,
     ...overrides,
   };
 }
@@ -126,17 +124,16 @@ describe('the library', () => {
     post('new', { date: '2026-03-01', category: 'tutorials' }),
     post('mid', { date: '2026-02-01', featured: true, tags: ['filters'] }),
     post('draft', { date: '2026-04-01', draft: true }),
-    post('fixture', { date: '2026-02-15', placeholder: true }),
   ];
 
   it('orders articles newest first', () => {
     assert.deepEqual(
       newestFirst(all).map((p) => p.slug),
-      ['draft', 'new', 'fixture', 'mid', 'old'],
+      ['draft', 'new', 'mid', 'old'],
     );
   });
 
-  it('keeps placeholders and drafts out of editorial content', () => {
+  it('keeps drafts out of editorial content', () => {
     assert.deepEqual(
       editorial(all).map((p) => p.slug),
       ['old', 'new', 'mid'],
@@ -153,8 +150,8 @@ describe('the library', () => {
   it('finds neighbours, categories and tags', () => {
     const listed = newestFirst(all).filter((p) => !p.draft);
     assert.deepEqual(neighbours(listed, 'mid'), {
-      newer: listed[1],
-      older: listed[3],
+      newer: listed[0],
+      older: listed[2],
     });
     assert.deepEqual(neighbours(listed, 'nope'), {});
     assert.deepEqual(usedCategories(listed), ['tutorials', 'dsp']);
@@ -168,7 +165,7 @@ describe('the library', () => {
     const old = listed.find((p) => p.slug === 'old')!;
     assert.deepEqual(
       relatedPosts(listed, old).map((p) => p.slug),
-      ['mid', 'fixture'],
+      ['mid'],
     );
     assert.deepEqual(relatedPosts(listed, old, 1).length, 1);
   });

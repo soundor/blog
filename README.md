@@ -10,10 +10,6 @@ modern audio engineering, from the [Soundor](https://soundor.dev) project.
 
 [![Verify](https://github.com/soundor/blog/actions/workflows/verify.yml/badge.svg)](https://github.com/soundor/blog/actions/workflows/verify.yml)
 
-> [!NOTE]
-> The blog has not launched: the site is a preview, and search engines are
-> asked not to index it.
-
 ## Features
 
 - **An editorial site.** A home page that leads with a featured article,
@@ -24,7 +20,7 @@ modern audio engineering, from the [Soundor](https://soundor.dev) project.
   cannot show.
 - **Static.** Every page is prerendered to HTML and served by GitHub Pages;
   there is no server.
-- **Ready for search, when it launches.** Canonical URLs, Open Graph, a
+- **Ready for search.** Canonical URLs, Open Graph, a
   sitemap, an RSS feed and `BlogPosting` structured data, all from each
   article's metadata.
 
@@ -44,8 +40,7 @@ pnpm check          # format, lint, tests, build and types: what CI runs
 ```
 
 Articles are `content/posts/<slug>/index.mdx`, with their images beside
-them; [AGENTS.md](AGENTS.md) describes their metadata, drafts, placeholders
-and how the site launches.
+them; [AGENTS.md](AGENTS.md) describes their metadata and drafts.
 
 ### Examples
 

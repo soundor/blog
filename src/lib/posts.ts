@@ -65,7 +65,6 @@ function toPost(entry: Entry) {
     image: entry.image && imageUrl(entry, entry.image),
     featured: entry.featured,
     draft: entry.draft,
-    placeholder: entry.placeholder,
     ...derivedOf(entry),
     entry,
   };
