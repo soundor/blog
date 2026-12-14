@@ -34,7 +34,7 @@ export function SiteFooter() {
             <a className={link} href={`${soundor}/`}>
               Soundor
             </a>
-            <a className={link} href={`${soundor}/docs`}>
+            <a className={link} href={`${soundor}/docs/`}>
               Documentation
             </a>
             <a className={link} href={repository}>
@@ -66,10 +66,10 @@ export function SiteFooter() {
             <a className={link} href={licensing}>
               Licensing
             </a>
-            <a className={link} href={`${soundor}/privacy`}>
+            <a className={link} href={`${soundor}/privacy/`}>
               Privacy
             </a>
-            <a className={link} href={`${soundor}/brand`}>
+            <a className={link} href={`${soundor}/brand/`}>
               Brand
             </a>
           </nav>

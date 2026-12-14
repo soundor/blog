@@ -29,7 +29,7 @@ const links: LinkItemType[] = [
   { text: <External>Soundor</External>, url: `${soundor}/`, external: true },
   {
     text: <External>Docs</External>,
-    url: `${soundor}/docs`,
+    url: `${soundor}/docs/`,
     external: true,
   },
   {
