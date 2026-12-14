@@ -19,7 +19,7 @@ const frontmatter = {
   description:
     'A placeholder description long enough to pass the schema’s minimum length.',
   date: new Date('2026-11-03T00:00:00Z'),
-  authors: ['placeholder'],
+  authors: ['dmitrii-balakin'],
   category: 'dsp',
 };
 
