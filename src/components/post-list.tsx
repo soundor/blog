@@ -58,26 +58,53 @@ export function PostGrid({
   const Heading = `h${headingLevel}` as const;
   // Covers only when every card has one, so a row's titles line up.
   const covers = posts.every((post) => post.cover);
+  // The cards fill the row: one spans it, with its cover beside the text;
+  // two share it; three or more go three to a row.
+  const single = posts.length === 1;
   return (
-    <ul className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+    <ul
+      className={cn(
+        'grid gap-x-8 gap-y-10',
+        posts.length === 2 && 'sm:grid-cols-2',
+        posts.length > 2 && 'sm:grid-cols-2 lg:grid-cols-3',
+      )}
+    >
       {posts.map((post) => (
         <li key={post.slug}>
-          <article className="group relative flex h-full flex-col">
+          <article
+            className={cn(
+              'group relative h-full',
+              single && covers
+                ? 'grid gap-x-8 sm:grid-cols-2'
+                : 'flex flex-col',
+            )}
+          >
             {covers && (
               <Cover
                 post={post}
                 className="mb-4"
-                sizes="(min-width: 1024px) 352px, (min-width: 640px) 50vw, 100vw"
+                sizes={
+                  posts.length > 2
+                    ? '(min-width: 1024px) 352px, (min-width: 640px) 50vw, 100vw'
+                    : '(min-width: 1152px) 536px, (min-width: 640px) 50vw, 100vw'
+                }
               />
             )}
-            <CategoryName post={post} />
-            <Heading className="mt-2 text-lg leading-snug font-semibold tracking-tight">
-              <TitleLink post={post} />
-            </Heading>
-            <p className="mt-2 line-clamp-3 text-sm text-pretty text-fd-muted-foreground">
-              {post.description}
-            </p>
-            <PostMeta post={post} authors={false} className="mt-3" />
+            <div className={cn('flex flex-col', single && 'max-w-3xl')}>
+              <CategoryName post={post} />
+              <Heading className="mt-2 text-lg leading-snug font-semibold tracking-tight">
+                <TitleLink post={post} />
+              </Heading>
+              <p
+                className={cn(
+                  'mt-2 text-sm text-pretty text-fd-muted-foreground',
+                  !single && 'line-clamp-3',
+                )}
+              >
+                {post.description}
+              </p>
+              <PostMeta post={post} authors={false} className="mt-3" />
+            </div>
           </article>
         </li>
       ))}
