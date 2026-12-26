@@ -37,6 +37,7 @@ describe('the article schema', () => {
       { ...frontmatter, authors: ['nobody'] },
       { ...frontmatter, authors: [] },
       { ...frontmatter, category: 'news' },
+      { ...frontmatter, sequence: 0 },
       { ...frontmatter, description: 'Too short.' },
       { ...frontmatter, cover: { src: './cover.svg' } },
       { ...frontmatter, cover: { src: 'https://example.com/a.png', alt: 'A' } },
@@ -131,6 +132,14 @@ describe('the library', () => {
       newestFirst(all).map((p) => p.slug),
       ['draft', 'new', 'mid', 'old'],
     );
+  });
+
+  it('uses publication sequence before title for same-day neighbours', () => {
+    const first = post('a', { sequence: 1 });
+    const second = post('b', { sequence: 2 });
+    const listed = newestFirst([first, second]);
+    assert.equal(neighbours(listed, 'b').older, first);
+    assert.equal(neighbours(listed, 'a').newer, second);
   });
 
   it('keeps drafts out of editorial content', () => {

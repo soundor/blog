@@ -49,6 +49,8 @@ export const frontmatterSchema = z.strictObject({
   description: z.string().trim().min(50).max(220),
   /** Publication date. */
   date: day,
+  /** Publication order within a day, starting at 1 for the earliest article. */
+  sequence: z.int().positive().optional(),
   /** The date of the last substantial change, when there was one. */
   updated: day.optional(),
   authors: z.array(z.enum(authorIds)).min(1),
