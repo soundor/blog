@@ -4,7 +4,9 @@ import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
 /** Functions of an article's text, by field (src/lib/derived.ts). */
-export type Fields = Readonly<Record<string, (source: string) => unknown>>;
+export type Fields = Readonly<
+  Record<string, (source: string, path: string) => unknown>
+>;
 
 /** The data of each article, by slug. */
 export type ArticleData = Record<string, Record<string, unknown>>;
@@ -16,9 +18,10 @@ const resolvedId = `\0${id}`;
 export function derive(
   fields: Fields,
   source: string,
+  path: string,
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(fields).map(([field, of]) => [field, of(source)]),
+    Object.entries(fields).map(([field, of]) => [field, of(source, path)]),
   );
 }
 
@@ -40,13 +43,14 @@ export function collect(
       continue;
     }
     for (const slug of slugs.toSorted()) {
+      const path = join(content, folder, slug, 'index.mdx');
       let source: string;
       try {
-        source = readFileSync(join(content, folder, slug, 'index.mdx'), 'utf8');
+        source = readFileSync(path, 'utf8');
       } catch {
         continue;
       }
-      data[slug] = derive(fields, source);
+      data[slug] = derive(fields, source, path);
     }
   }
   return data;
@@ -64,10 +68,9 @@ export function isArticle(content: string, file: string): boolean {
 
 /**
  * `virtual:article-data`: what `fields` derive from each article's text, by
- * slug, counted when Vite builds the site. Fumadocs MDX 16 gives a
- * collection's schema only the file's path, and an async collection's
- * listings only the frontmatter, so derived data is computed here, and the
- * pages get the values, never the text. Under `vite dev` it has the drafts
+ * slug. Fumadocs lists article metadata only on the server. This module
+ * gives the browser the same validated frontmatter and reading times
+ * without loading the article bodies. Under `vite dev` it has the drafts
  * too, and follows the files: when an article is added, changed or removed
  * and its data changes, the module joins the update Vite makes for the
  * file, so the page reloads once, with both.
