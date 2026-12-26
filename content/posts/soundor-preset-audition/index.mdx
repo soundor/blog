@@ -1,0 +1,99 @@
+---
+title: 'How Soundor Previews a Preset Without Losing Your Edits'
+description: What should your DAW save while you audition a preset? Follow the design of Prism’s preset browser from a temporary copy of every band to Soundor’s audition API.
+date: 2026-12-26
+sequence: 1
+authors: [dmitrii-balakin]
+category: engineering
+tags: [Soundor, Prism, Audio plugin development, Rust, React, VST3]
+---
+
+You've spent ten minutes tweaking an EQ preset. You click another one to hear how it compares. Just then, your DAW saves the project. Which settings should it save?
+
+I ran into that question while building the preset browser for [Prism](https://prism.soundor.dev/), a 24-band equalizer built with [Soundor](https://soundor.dev/). I wanted a single click to change what you hear. Only **Load** should change what you keep.
+
+## Two presets, one plugin
+
+Try it in [Prism's browser demo](https://prism.soundor.dev/demo/). Press **Play**, load **Vocal Presence** and drag the second band down a few decibels. Open the preset browser and click **Kick Tighten** once.
+
+The meters now follow Kick Tighten. The check mark still sits beside Vocal Presence. Press **Cancel** and the cut you made is right where you left it. If the DAW saves during that preview, it should keep the cut too.
+
+## Why copying the settings got complicated
+
+In [my first implementation](https://github.com/soundor/prism/blob/d85051a126ce0fc0b78d0d2b7dbf18a37821d049/apps/plugin/src/presets/audition.ts), Prism copied your settings, wrote the preview into the plugin's parameters, then put your settings back. If the DAW closed the window or saved the project halfway through, Prism had to remember how to recover your work.
+
+Closing the browser with **Cancel** was the easy case. What if the DAW destroyed the editor before that button ever got pressed? The code that knew how to put the parameters back could disappear with the window. I ended up storing the original settings in the plugin's state and checking for an interrupted preview when the project reopened.
+
+That left me with a simpler question. Could I give the audio processor the preview and leave the plugin's parameters alone?
+
+## Give the processor the preview
+
+Soundor 0.26 added [preset auditioning](https://soundor.dev/docs/api/presets/#audition). Here are the three actions in a minimal preset browser, using Prism's factory preset ID.
+
+```ts
+import { presets } from 'soundor:presets';
+
+const kick = { source: 'factory', id: 'kick-tighten' } as const;
+
+function previewKick() {
+  presets.audition.start(kick);
+}
+
+function cancelPreview() {
+  presets.audition.stop();
+}
+
+function loadKick() {
+  presets.load(kick, { history: true });
+}
+```
+
+Soundor gives the Rust processor the preview through the same `ctx.params` and `ctx.state` it reads on every block of audio. The controls, host automation, undo history and saved project keep your edits. In React, [`useAudition(presets)`](https://soundor.dev/docs/hooks/use-audition/) tells the editor what's playing. That's how a second window of the same Prism instance can show the preset name and let you stop the preview.
+
+Loading the preset ends the audition. The `history` option makes that load one undo step. In [Prism's browser](https://github.com/soundor/prism/blob/main/apps/plugin/src/presets/library.ts), I group the load and the reset of the A/B comparison in a single `history.transaction()`. One undo restores both.
+
+## What should survive closing the window?
+
+The cut you made should still be there tomorrow. Solo and Delta are different. You turn them on to check one band or hear what the EQ changes. You want the full mix back when you reopen the project. Soundor 0.25 added [state lifetimes](https://soundor.dev/docs/api/state/#lifetimes). Here's how Prism declares Delta in [its configuration](https://github.com/soundor/prism/blob/main/apps/plugin/soundor.config.ts).
+
+```ts
+deltaListening: {
+  type: 'boolean',
+  default: false,
+  audio: true,
+  lifetime: 'editor',
+  preset: 'reset',
+},
+```
+
+`audio: true` lets the processor read the switch. Closing the last editor resets it to `false`. Loading a preset resets it too. Solo follows the same rules.
+
+Auditioning has a different lifetime. If you have two windows open on the same plugin instance, closing the one that started the audition ends the preview. The other window can stay open.
+
+## What should survive switching sides?
+
+For A/B comparison, I do need a copy of the sound. When you switch from A to B, Prism has to keep A, including any edits you haven't saved as a preset.
+
+Soundor 0.26 lets plugins [store a preset as a value](https://soundor.dev/docs/api/presets/#presets-as-values). Prism declares a field called `compareOther` with the type `preset?`. Its initial value is `null`, so if you switch to B before copying anything there, Prism starts with a flat EQ.
+
+Here's the swap from [Prism's comparison code](https://github.com/soundor/prism/blob/main/apps/plugin/src/presets/compare.ts), inside the undo transaction.
+
+```ts
+const current = presets.capture();
+const other = state.compareOther.get();
+presets.apply(other ?? presets.read({ source: 'factory', id: 'init' }));
+state.compareOther.set(current);
+```
+
+The same `capture()` call works during an audition. If Kick Tighten is playing while you capture your edited Vocal Presence, the copy contains your cut.
+
+## Two more changes that helped Prism
+
+- **Preset files.** Soundor 0.24 added [`openFiles()` and `saveFile()`](https://soundor.dev/docs/api/fs/). The same Prism code opens a native save dialog in your DAW and starts a download in the browser.
+- **Spectrum analysis.** In Soundor 0.26 the [Rust processor](https://soundor.dev/docs/rust-processor/#work-only-an-editor-shows) can check `ctx.editors.open()`. Prism stops analyzing the spectrum when the last window closes and keeps processing the EQ. It also reads settings like the FFT size directly from `ctx.state`.
+
+## Test the interrupted preview
+
+One test I'd keep for any preset browser is to start an audition, save the project, close the editor and reopen the project. Check the actual gain of the band you moved. A preset name alone can't tell you whether the edit survived.
+
+Then try loading the preview and pressing Undo once. You should get the same gain back. [Prism's preset browser tests](https://github.com/soundor/prism/blob/main/apps/plugin/src/presets/browser/__tests__/browser.spec.tsx) cover saving a preset mid-audition and undoing a load.
