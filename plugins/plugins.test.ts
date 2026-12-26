@@ -14,10 +14,10 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 function tree(files: Record<string, string>): string {
   root = mkdtempSync(join(tmpdir(), 'blog-'));
   for (const [path, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), content);
+    mkdirSync(dirname(join(root, 'content', path)), { recursive: true });
+    writeFileSync(join(root, 'content', path), content);
   }
-  return root;
+  return join(root, 'content');
 }
 
 describe('article data', () => {
@@ -34,12 +34,43 @@ describe('article data', () => {
       one: { length: 3319 },
       two: { length: 4 },
     });
-    assert.deepEqual(collect(content, derived, true), {
-      one: { readingTime: 3 },
-      two: { readingTime: 1 },
-      four: { readingTime: 1 },
-    });
+    assert.deepEqual(
+      collect(content, { readingTime: derived.readingTime }, true),
+      {
+        one: { readingTime: 3 },
+        two: { readingTime: 1 },
+        four: { readingTime: 1 },
+      },
+    );
     assert.deepEqual(collect(join(content, 'none'), derived, true), {});
+  });
+
+  it('lists validated metadata for browser lookups and excludes drafts in production', () => {
+    const source = `---
+title: A test article
+description: A description long enough to pass the article schema.
+date: 2026-12-26
+authors: [dmitrii-balakin]
+category: dsp
+---
+Body text`;
+    const content = tree({
+      'posts/one/index.mdx': source,
+      'drafts/two/index.mdx': source,
+    });
+    const data = collect(content, derived, true);
+    assert.deepEqual(data.two?.metadata, {
+      title: 'A test article',
+      description: 'A description long enough to pass the article schema.',
+      date: '2026-12-26',
+      authors: ['dmitrii-balakin'],
+      category: 'dsp',
+      tags: [],
+      featured: false,
+      slug: 'two',
+      draft: true,
+    });
+    assert.deepEqual(Object.keys(collect(content, derived, false)), ['one']);
   });
 
   it('follows only the index.mdx of articles and drafts', () => {

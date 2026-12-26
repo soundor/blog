@@ -78,6 +78,7 @@ Frontmatter, checked by `src/lib/schema.ts` at build and in `pnpm dev`:
 | `title`       | yes      | At most 120 characters.                                             |
 | `description` | yes      | 50–220 characters: listings, search results and social cards.       |
 | `date`        | yes      | Publication date, `YYYY-MM-DD`.                                     |
+| `sequence`    | no       | Order among articles of the same `date`: 1 is the earliest.         |
 | `updated`     | no       | Last substantial change, not before `date`.                         |
 | `authors`     | yes      | IDs from `src/lib/authors.ts`.                                      |
 | `category`    | yes      | One ID from `src/lib/categories.ts`.                                |

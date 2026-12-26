@@ -10,6 +10,7 @@ import { tagSlug } from './slug.ts';
 export interface Listed {
   readonly slug: string;
   readonly date: string;
+  readonly sequence?: number;
   readonly title: string;
   readonly category: CategoryId;
   readonly tags: readonly string[];
@@ -17,10 +18,13 @@ export interface Listed {
   readonly draft: boolean;
 }
 
-/** Articles newest first, then by title. */
+/** Newest first, with same-day releases ordered by sequence, then title. */
 export function newestFirst<T extends Listed>(posts: readonly T[]): T[] {
   return posts.toSorted(
-    (a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title),
+    (a, b) =>
+      b.date.localeCompare(a.date) ||
+      (b.sequence ?? 1) - (a.sequence ?? 1) ||
+      a.title.localeCompare(b.title),
   );
 }
 

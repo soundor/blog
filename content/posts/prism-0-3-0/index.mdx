@@ -1,0 +1,130 @@
+---
+title: 'Prism 0.3.0 Adds a Preset Browser, Dynamic EQ and a Dark Theme'
+description: Save your own presets, share them as files and hear any preset before you load it. Then try dynamic EQ on a drum loop and hear what one band changes.
+date: 2026-12-26
+sequence: 2
+authors: [dmitrii-balakin]
+category: audio-development
+tags: [Prism, Soundor, Presets, Dynamic EQ, DSP, VST3]
+cover:
+  src: ./cover.webp
+  alt: Prism's preset browser open over the equalizer, with Vocal Presence selected and its five-band EQ curve on the right.
+image: ./social.webp
+featured: true
+---
+
+You finally get the EQ right on a drum bus. Next week you want the same sound on another song. Until now, [Soundor Prism](https://prism.soundor.dev/), my 24-band equalizer, had no way to save it as a preset. All you got was a menu with five factory presets.
+
+Prism 0.3.0 is out, and it has a full **preset browser**. You can save your own presets, export and import them as files, and hear any preset before you load it. There are 20 new factory presets to start from, and some of them use the new **dynamic EQ**.
+
+You'll also notice the **new dark theme**. It's on by default. If you prefer the original light theme, click the sun in the theme switch at the top right, next to **Delta**. Prism remembers your choice across projects.
+
+## Find a preset and make it yours
+
+1. [Open Prism in your browser](https://prism.soundor.dev/demo/). In **Host settings**, set **Input** to **Drum loop**, then close the settings and press **Play**.
+2. Open the preset browser with the button next to the save icon. Search for **Drum Bus Punch**, click it once to listen, then press **Load**.
+3. Select **Band 3** on the graph, double-click its **Gain** value and enter `4` to brighten the drums.
+4. Click the save icon, choose **Save as new preset…** and name it "Bright Drum Bus".
+
+Open the browser again and you'll find your preset under **User**, with its EQ curve on the right. There are now **25 factory presets** including Init, so star the ones you like to keep them under **Favorites**.
+
+<Figure caption="Your own presets are under User. The … button has everything you can do with the selected one.">
+  ![Prism’s preset browser with Bright Drum Bus selected under User and a menu
+  open to rename, duplicate, overwrite, download or delete
+  it.](./user-preset.webp)
+</Figure>
+
+### Move a preset from the demo to the plugin
+
+The preset you just saved lives in your web browser. If you have Prism installed as a VST3 plugin, you can move it there as a file.
+
+1. In the web demo, click the **…** button and choose **Download preset file**. Your browser saves `Bright Drum Bus.prism`.
+2. In your DAW, open the Prism window and its preset browser. Click **Import…** at the bottom left and pick the file. It's the same button as **Import from file…** in the web demo.
+
+Bright Drum Bus is now under **User** in the plugin, and you can load it in any project. To share a preset from the plugin, choose **Export…** from the same **…** menu and send the file to anyone who has Prism 0.3.0.
+
+<Callout title="Look for presets inside Prism">
+  Your DAW's own preset menu doesn't list Prism's presets, neither the factory
+  ones nor yours. You'll find them all in the Prism window.
+</Callout>
+
+### Hear a preset before you load it
+
+Load **Drum Bus Punch** again and change the gain of any band. Now open the browser and click **Kick Tighten** once. **Audition** is on by default, so you hear Kick Tighten right away. But look at the check mark in the list.
+
+<Figure caption="The check mark stays beside Drum Bus Punch. The line next to Audition tells you which preset you're hearing.">
+  ![Prism’s preset browser with Kick Tighten highlighted, its three-band curve
+  on the right, and Drum Bus Punch still checked.](./audition.webp)
+</Figure>
+
+Press **Cancel**. Your edit is still there. Try the same thing again, this time pressing **Load**, then **Undo**. One undo takes you back to your edit, however many presets you tried along the way.
+
+If your DAW saves the project during a preview, it keeps your edits to Drum Bus Punch. Each side of **A/B** also remembers its own preset name and edits.
+
+## Try dynamic EQ on a drum loop
+
+You turn up the low end of a drum loop. The quieter hits finally have some weight, but now the loudest kick is too much. What if the EQ could back off just for that hit? That's what dynamic EQ does.
+
+Load **Drum Bus Punch** once more to start fresh, then select **Band 1** on the graph. Watch **Gain now** in the bottom right as the kick comes in. Turn **Dynamics** off for one pass through the loop, then back on.
+
+<Figure caption="Drum Bus Punch in the new dark theme. The dashed line shows the EQ with Dynamics off. The solid white line shows what the bands are doing right now.">
+  ![Drum Bus Punch in Prism’s dark theme, with the 95 Hz low shelf selected and
+  its dynamic range shaded in purple.](./drum-bus-punch.webp)
+</Figure>
+
+Band 1 is a low shelf at 95 Hz. With Dynamics off, it boosts the low end by 2.5 dB. Turn Dynamics on and the shelf listens to the low end of the incoming signal. When the level crosses **Threshold**, the boost starts to shrink.
+
+With **Ratio** set to 2:1, a level 4 dB over the threshold calls for a 2 dB reduction. **Attack** sets how quickly the shelf gets there. **Range** limits the reduction to 3 dB, so the shelf can move from +2.5 dB all the way down to −0.5 dB. A boost can briefly become a cut.
+
+Try double-clicking the threshold value and entering `-24` instead of `-16`. More of the kick now crosses the threshold. Listen for how long it takes the low end to come back between hits, then try a longer **Release**.
+
+You can make any bell or shelf dynamic. **Vocal De-ess** uses a bell at 6.8 kHz to turn down loud S sounds. **Snare Crack** goes the other way, adding up to 3 dB around 4.4 kHz when the snare hits.
+
+## Hear what one band changes
+
+With Band 1 selected, press the headphones button to **Solo** it. You'll hear the low end the shelf works on. Now leave Solo on and press **Delta** beside Bypass. You'll hear just the difference the shelf makes.
+
+<Figure caption="Delta is at the top right, beside Bypass. Solo is the headphones button at the bottom right. The graph shows which band you're hearing.">
+  ![Prism with Delta and the headphones button lit in yellow, and a label on the
+  graph that reads Delta, Band 1.](./delta-solo.webp)
+</Figure>
+
+Try turning Dynamics off and on again. Even when the kick is loud, the difference can get very quiet as the shelf's gain passes through zero. Delta includes phase changes too, so the sound you hear depends on more than the height of the curve.
+
+<Callout title="Before you export">
+  Turn off Delta and Solo. They're temporary listening controls, but if you
+  leave them on with the editor open, you can export what you're monitoring.
+</Callout>
+
+## Compare the tone, not the volume
+
+Boost a band and the whole track gets louder, and louder tends to sound better. **Auto Gain** makes up for that, so you can judge the EQ itself. It's the **AUTO** button under **OUT**. It's off by default, but Drum Bus Punch turns it on.
+
+<Figure caption="AUTO is at the right edge of Prism, under OUT. The number below it is the gain Auto Gain is applying. Band 1's Gain is on the left.">
+  ![The bottom right of Prism, with the green AUTO button lit under the OUT
+  field and −0.7 dB below it.](./auto-gain.webp)
+</Figure>
+
+With Solo and Delta off, look at the number under the button. It says **−0.7 dB**, the gain Prism is applying to make up for the EQ. Now double-click Band 1's **Gain** value and enter `8`. The number drops to **−3.2 dB**. Press **Undo** to go back to +2.5 dB.
+
+Prism works this out from the EQ curve, using pink noise as a stand-in for a full mix. It doesn't measure your track, so the gain stays put while the drums play and adds no latency. It also leaves the movement of dynamic bands alone.
+
+That makes it an estimate. A solo bass or a hi-hat can still come out louder or quieter than it went in. Auto Gain never moves **OUT**, so use that to trim the rest by ear.
+
+## Try it on your own track
+
+[Download Prism for Windows or Linux](https://github.com/soundor/prism/releases/latest) or [open the browser demo](https://prism.soundor.dev/demo/) and choose an audio file under **Host settings**. Try a passage where just one note sticks out. Set the threshold so the band moves on that note, then listen to the notes on either side of it. Did they stay the way you wanted?
+
+For a closer look at a note, turn on the spectrogram and stop playback just after the note ends. Once the sound dies away, the display now holds still.
+
+## What changed in the Soundor engine
+
+While building Prism 0.3.0, I added three features to [Soundor](https://soundor.dev/) that other plugins can use too. They shipped in [Soundor Engine 0.17.0](https://github.com/soundor/soundor/blob/main/engine/CHANGELOG.md#0170).
+
+- **Preset previews** let the audio processor play a different preset while your edits stay in the project.
+- **Presets can now be part of a plugin's saved state.** That's how Prism remembers the other side of an A/B comparison.
+- **The processor knows when an editor is open.** Close the last Prism window and the spectrum analyzer stops running while the EQ keeps processing your track.
+
+Importing and exporting presets uses Soundor's [file API](https://soundor.dev/docs/api/fs/), added in Soundor 0.24. The same code opens a file window in your DAW and downloads a file in the browser.
+
+In [How Soundor Previews a Preset Without Losing Your Edits](/soundor-preset-audition/), I walk through the code that lets you hear one preset while your DAW saves your edits to another.
