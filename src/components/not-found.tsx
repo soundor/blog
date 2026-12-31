@@ -6,6 +6,7 @@ export function NotFound() {
   return (
     <main
       id="main"
+      data-not-found=""
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-start px-6 py-24 sm:py-32"
     >
       <p className="font-mono text-xs font-medium tracking-wider text-brand uppercase">
