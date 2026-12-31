@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 
 import { analytics } from './plugins/analytics.ts';
 import { articleData } from './plugins/article-data.ts';
+import { notices } from './plugins/notices.ts';
 import { listPosts } from './scripts/posts.ts';
 import { derived } from './src/lib/derived.ts';
 
@@ -35,6 +36,7 @@ const pages = [
 export default defineConfig({
   plugins: [
     analytics(),
+    notices(),
     articleData(derived),
     fumadocsMdx({
       globalOptions: {
@@ -79,6 +81,7 @@ export default defineConfig({
         enabled: true,
         crawlLinks: true,
         failOnError: true,
+        filter: ({ path }) => !path.startsWith('/licenses/'),
       },
     }),
     react(),
